@@ -1,19 +1,23 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, OptionsPrivate = ...
-
-local Retail = LibStub("LibRetail")
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class OptionsPrivate
+local OptionsPrivate = select(2, ...)
 
 -- Lua APIs
 local pairs, type, ipairs = pairs, type, ipairs
-local loadstring = loadstring
+local gsub = gsub
 
 -- WoW APIs
 local CreateFrame = CreateFrame
 
 local AceGUI = LibStub("AceGUI-3.0")
 local SharedMedia = LibStub("LibSharedMedia-3.0")
+local LAAC = LibStub("LibAPIAutoComplete-1.0")
+
 local IndentationLib = IndentationLib
 
+---@class WeakAuras
 local WeakAuras = WeakAuras
 local L = WeakAuras.L
 
@@ -56,6 +60,7 @@ local editor_themes = {
 }
 
 if not WeakAurasSaved.editor_tab_spaces then WeakAurasSaved.editor_tab_spaces = 4 end
+if not WeakAurasSaved.editor_font_size then WeakAurasSaved.editor_font_size = 12 end -- set default font size if missing
 local color_scheme = {[0] = "|r"}
 local function set_scheme()
   if not WeakAurasSaved.editor_theme then
@@ -113,7 +118,7 @@ end]=]
   {
     name = "Trigger: CLEU",
     snippet = [=[
-function(event, timestamp, subEvent, hideCaster, sourceGUID, sourceName, sourceFlags, sourceRaidFlags, destGUID, destName, destFlags, destRaidFlags, ...)
+function(event, timestamp, subEvent, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, ...)
 
     return
 end]=]
@@ -130,9 +135,7 @@ end]=]
     name = "Trigger State Updater",
     snippet = [=[
 function(allstates, event, ...)
-    allstates[""] = {
-        show = true,
-        changed = true,
+    allstates:Update("", {
         progressType = "static"||"timed",
         value = ,
         total = ,
@@ -143,8 +146,9 @@ function(allstates, event, ...)
         icon = ,
         stacks = ,
         index = ,
-    }
-    return true
+    })
+    -- allstates:Remove("")
+    -- allstates:RemoveAll()
 end]=]
   },
 }
@@ -152,31 +156,42 @@ end]=]
 local function ConstructTextEditor(frame)
   local group = AceGUI:Create("WeakAurasInlineGroup")
   group.frame:SetParent(frame)
-  group.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -16);
-  group.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 46);
+  group.frame:SetFrameLevel(frame:GetFrameLevel() + 1)
+  group.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 17, -63);
+  group.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -17, 46);
   group.frame:Hide()
   group:SetLayout("flow")
-  local title = AceGUI:Create("Label")
-  title:SetFontObject(GameFontNormalHuge)
-  title:SetFullWidth(true)
-  title:SetText(L["Code Editor"])
-  group:AddChild(title)
 
   local editor = AceGUI:Create("MultiLineEditBox")
+  editor.editBox.group = group
   editor:SetFullWidth(true)
   editor:SetFullHeight(true)
   editor:DisableButton(true)
   local fontPath = SharedMedia:Fetch("font", "Fira Mono Medium")
   if (fontPath) then
-    editor.editBox:SetFont(fontPath, 12)
+    editor.editBox:SetFont(fontPath, WeakAurasSaved.editor_font_size, "")
   end
   group:AddChild(editor)
   -- editor.frame:SetClipsChildren(true)
 
+  local originalOnCursorChanged = editor.editBox:GetScript("OnCursorChanged")
+  editor.editBox:SetScript("OnCursorChanged", function(self, ...)
+    -- WORKAROUND the editbox sends spurious OnCursorChanged events if its resized
+    -- That makes AceGUI scroll the editbox to make the cursor visible, leading to unintended
+    -- movements. Prevent all of that by checking if the edit box has focus, as otherwise the cursor
+    -- is invisible, and we don't care about making it visible
+    if not self:HasFocus() then
+      return
+    end
+    originalOnCursorChanged(self, ...)
+  end)
+
   -- The indention lib overrides GetText, but for the line number
   -- display we ned the original, so save it here.
   local originalGetText = editor.editBox.GetText
+  local originalSetText = editor.editBox.SetText
   set_scheme()
+  LAAC:enable(editor.editBox)
   IndentationLib.enable(editor.editBox, color_scheme, WeakAurasSaved.editor_tab_spaces)
 
   local cancel = CreateFrame("Button", nil, group.frame, "UIPanelButtonTemplate")
@@ -187,7 +202,7 @@ local function ConstructTextEditor(frame)
     end
   )
   cancel:SetPoint("BOTTOMRIGHT", -20, -24)
-  cancel:SetFrameLevel(cancel:GetFrameLevel() + 1)
+  cancel:SetFrameLevel(group.frame:GetFrameLevel() + 2)
   cancel:SetHeight(20)
   cancel:SetWidth(100)
   cancel:SetText(L["Cancel"])
@@ -200,12 +215,13 @@ local function ConstructTextEditor(frame)
     end
   )
   close:SetPoint("RIGHT", cancel, "LEFT", -10, 0)
-  close:SetFrameLevel(close:GetFrameLevel() + 1)
+  close:SetFrameLevel(group.frame:GetFrameLevel() + 2)
   close:SetHeight(20)
   close:SetWidth(100)
   close:SetText(L["Done"])
 
   local settings_frame = CreateFrame("Button", "WASettingsButton", close, "UIPanelButtonTemplate")
+  settings_frame:SetFrameLevel(close:GetFrameLevel() + 1)
   settings_frame:SetPoint("RIGHT", close, "LEFT", -10, 0)
   settings_frame:SetHeight(20)
   settings_frame:SetWidth(100)
@@ -213,29 +229,15 @@ local function ConstructTextEditor(frame)
   settings_frame:RegisterForClicks("LeftButtonUp")
 
   local helpButton = CreateFrame("Button", nil, group.frame, "UIPanelButtonTemplate")
-  helpButton:SetPoint("BOTTOMLEFT", 12, -24)
+  helpButton:SetPoint("BOTTOMLEFT", 0, -24)
   helpButton:SetFrameLevel(cancel:GetFrameLevel() + 1)
   helpButton:SetHeight(20)
   helpButton:SetWidth(100)
   helpButton:SetText(L["Help"])
 
-  local urlText = CreateFrame("editbox", nil, group.frame)
-  urlText:SetFrameLevel(cancel:GetFrameLevel() + 1)
-  urlText:SetFont(STANDARD_TEXT_FONT, 12)
-  urlText:EnableMouse(true)
-  urlText:SetAutoFocus(false)
-  urlText:SetCountInvisibleLetters(false)
-  urlText:Hide()
-
-  local urlCopyLabel = urlText:CreateFontString(nil, "BACKGROUND", "GameFontHighlightSmall")
-  urlCopyLabel:SetPoint("BOTTOMLEFT", group.frame, "BOTTOMLEFT", 12, -20)
-  urlCopyLabel:SetText(L["Press Ctrl+C to copy"])
-  urlCopyLabel:Hide()
-
-  urlText:SetPoint("TOPLEFT", urlCopyLabel, "TOPRIGHT", 12, 0)
-  urlText:SetPoint("RIGHT", settings_frame, "LEFT")
-
   local dropdown = CreateFrame("Frame", "SettingsMenuFrame", settings_frame, "UIDropDownMenuTemplate")
+  dropdown:SetFrameLevel(settings_frame:GetFrameLevel() + 1)
+
 
   local function settings_dropdown_initialize(frame, level, menu)
     if level == 1 then
@@ -274,6 +276,14 @@ local function ConstructTextEditor(frame)
           menuList = "spaces"
         },
       level)
+      UIDropDownMenu_AddButton(
+        {
+          text = WeakAuras.newFeatureString .. L["Font Size"],
+          hasArrow = true,
+          notCheckable = true,
+          menuList = "sizes"
+        },
+      level)
     elseif menu == "spaces" then
       local spaces = {2,4}
       for _, i in pairs(spaces) do
@@ -293,6 +303,23 @@ local function ConstructTextEditor(frame)
           },
         level)
       end
+    elseif menu == "sizes" then
+      local sizes = {10, 12, 14, 16}
+      for _, i in pairs(sizes) do
+        UIDropDownMenu_AddButton(
+          {
+            text = i,
+            isNotRadio = false,
+            checked = function()
+              return WeakAurasSaved.editor_font_size == i
+            end,
+            func = function()
+              WeakAurasSaved.editor_font_size = i
+              editor.editBox:SetFont(fontPath, WeakAurasSaved.editor_font_size)
+            end
+          },
+        level)
+      end
     end
   end
   UIDropDownMenu_Initialize(dropdown, settings_dropdown_initialize, "MENU")
@@ -306,7 +333,7 @@ local function ConstructTextEditor(frame)
 
   -- Make Snippets button (top right, near the line number)
   local snippetsButton = CreateFrame("Button", "WASnippetsButton", group.frame, "UIPanelButtonTemplate")
-  snippetsButton:SetPoint("BOTTOMRIGHT", editor.frame, "TOPRIGHT", 0, -15)
+  snippetsButton:SetPoint("BOTTOMRIGHT", editor.frame, "TOPRIGHT", -20, -10)
   snippetsButton:SetFrameLevel(group.frame:GetFrameLevel() + 2)
   snippetsButton:SetHeight(20)
   snippetsButton:SetWidth(100)
@@ -357,8 +384,9 @@ local function ConstructTextEditor(frame)
     -- iterate saved snippets and make buttons
     for order, snippet in ipairs(savedSnippets) do
       local button = AceGUI:Create("WeakAurasSnippetButton")
+      local snippetInsert = gsub(snippet.snippet, "|", "||")
       button:SetTitle(snippet.name)
-      button:SetDescription(snippet.snippet)
+      button:SetDescription(snippetInsert)
       button:SetEditable(true)
       button:SetRelativeWidth(1)
       button:SetNew(snippet.new)
@@ -366,7 +394,7 @@ local function ConstructTextEditor(frame)
       button:SetCallback(
         "OnClick",
         function()
-          editor.editBox:Insert(snippet.snippet)
+          editor.editBox:Insert(snippetInsert)
           editor:SetFocus()
         end
       )
@@ -400,27 +428,26 @@ local function ConstructTextEditor(frame)
     end
   end
 
+  local apiSearchFrame
+
   -- Make sidebar for snippets
-  local snippetsFrame = CreateFrame("FRAME", "WeakAurasSnippets", group.frame, BackdropTemplateMixin and "BackdropTemplate")
+  local snippetsFrame = CreateFrame("Frame", "WeakAurasSnippets", group.frame)
+  snippetsFrame:SetFrameLevel(group.frame:GetFrameLevel() + 1)
+  WeakAuras.XMLTemplates["PortraitFrameTemplate"](snippetsFrame)
+  snippetsFrame:HidePortrait()
   snippetsFrame:SetPoint("TOPLEFT", group.frame, "TOPRIGHT", 20, 0)
   snippetsFrame:SetPoint("BOTTOMLEFT", group.frame, "BOTTOMRIGHT", 20, 0)
   snippetsFrame:SetWidth(250)
-  snippetsFrame:SetBackdrop(
-    {
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true,
-      tileSize = 32,
-      edgeSize = 32,
-      insets = {left = 8, right = 8, top = 8, bottom = 8}
-    }
-  )
-  snippetsFrame:SetBackdropColor(0, 0, 0, 1)
+  if snippetsFrame.Bg then
+    local r, g, b = 0.1215686275, 0.1176470588, 0.1294117647 -- PANEL_BACKGROUND_COLOR
+    snippetsFrame.Bg:SetTexture(r, g, b, 0.8)
+  end
 
   -- Add button to save new snippet
   local AddSnippetButton = CreateFrame("Button", nil, snippetsFrame, "UIPanelButtonTemplate")
-  AddSnippetButton:SetPoint("TOPLEFT", snippetsFrame, "TOPLEFT", 13, -10)
-  AddSnippetButton:SetPoint("TOPRIGHT", snippetsFrame, "TOPRIGHT", -13, -10)
+  AddSnippetButton:SetFrameLevel(snippetsFrame:GetFrameLevel() + 1)
+  AddSnippetButton:SetPoint("TOPLEFT", snippetsFrame, "TOPLEFT", 13, -25)
+  AddSnippetButton:SetPoint("TOPRIGHT", snippetsFrame, "TOPRIGHT", -13, -25)
   AddSnippetButton:SetHeight(20)
   AddSnippetButton:SetText(L["Add Snippet"])
   AddSnippetButton:RegisterForClicks("LeftButtonUp")
@@ -432,7 +459,8 @@ local function ConstructTextEditor(frame)
   snippetsScrollContainer:SetFullHeight(true)
   snippetsScrollContainer:SetLayout("Fill")
   snippetsScrollContainer.frame:SetParent(snippetsFrame)
-  snippetsScrollContainer.frame:SetPoint("TOPLEFT", snippetsFrame, "TOPLEFT", 17, -35)
+  snippetsScrollContainer.frame:SetFrameLevel(snippetsFrame:GetFrameLevel() + 1)
+  snippetsScrollContainer.frame:SetPoint("TOPLEFT", snippetsFrame, "TOPLEFT", 17, -50)
   snippetsScrollContainer.frame:SetPoint("BOTTOMRIGHT", snippetsFrame, "BOTTOMRIGHT", -10, 10)
   local snippetsScroll = AceGUI:Create("ScrollFrame")
   snippetsScroll:SetLayout("List")
@@ -453,6 +481,9 @@ local function ConstructTextEditor(frame)
     function(self, button, down)
       if not snippetsFrame:IsShown() then
         snippetsFrame:Show()
+        if apiSearchFrame and apiSearchFrame:IsShown() then
+          apiSearchFrame:Hide()
+        end
         UpdateSnippets(snippetsScroll)
       else
         snippetsFrame:Hide()
@@ -483,16 +514,340 @@ local function ConstructTextEditor(frame)
       end
   )
 
-  -- CTRL + S saves and closes, ESC cancels and closes
-  editor.editBox:HookScript(
+  -- Make ApiSearch button
+  local apiSearchButton = CreateFrame("Button", "WAAPISearchButton", group.frame, "UIPanelButtonTemplate")
+  apiSearchButton:SetPoint("BOTTOMRIGHT", editor.frame, "TOPRIGHT", -20, 15)
+  apiSearchButton:SetFrameLevel(group.frame:GetFrameLevel() + 2)
+  apiSearchButton:SetHeight(20)
+  apiSearchButton:SetWidth(100)
+  apiSearchButton:SetText(L["Search API"])
+  apiSearchButton:RegisterForClicks("LeftButtonUp")
+
+  -- Make sidebar for apiSearch
+  apiSearchFrame = CreateFrame("Frame", "WeakAurasAPISearchFrame", group.frame)
+  apiSearchFrame:SetFrameLevel(group.frame:GetFrameLevel() + 1)
+  WeakAuras.XMLTemplates["PortraitFrameTemplate"](apiSearchFrame)
+  apiSearchFrame:HidePortrait()
+  apiSearchFrame:SetWidth(350)
+  if apiSearchFrame.Bg then
+    local r, g, b = 0.1215686275, 0.1176470588, 0.1294117647 -- PANEL_BACKGROUND_COLOR
+    apiSearchFrame.Bg:SetTexture(r, g, b, 0.8)
+  end
+
+  local makeAPISearch
+  local APISearchTextChangeDelay = 0.3
+  local APISearchCTimer
+
+  -- filter line
+  local filterInput = CreateFrame("EditBox", "WeakAurasAPISearchFilterInput", apiSearchFrame)
+  WeakAuras.XMLTemplates["SearchBoxTemplate"](filterInput)
+  filterInput:SetFrameLevel(5)
+  filterInput:SetScript("OnTextChanged", function(self)
+    WA_SearchBoxTemplate_OnTextChanged(self)
+    if APISearchCTimer then
+      APISearchCTimer:Cancel()
+    end
+    APISearchCTimer = OptionsPrivate.Private.C_Timer.NewTimer(
+      APISearchTextChangeDelay,
+      function()
+        makeAPISearch(filterInput:GetText())
+      end
+    )
+  end)
+  filterInput:SetHeight(15)
+  filterInput:SetPoint("TOPLEFT", apiSearchFrame, "TOPLEFT", 17, -30)
+  filterInput:SetPoint("TOPRIGHT", apiSearchFrame, "TOPRIGHT", -10, -30)
+  filterInput:SetFont(STANDARD_TEXT_FONT, 10, "")
+
+  local apiSearchScrollContainer = AceGUI:Create("SimpleGroup")
+  apiSearchScrollContainer:SetFullWidth(true)
+  apiSearchScrollContainer:SetFullHeight(true)
+  apiSearchScrollContainer:SetLayout("Fill")
+  apiSearchScrollContainer.frame:SetParent(apiSearchFrame)
+  apiSearchScrollContainer.frame:SetFrameLevel(apiSearchFrame:GetFrameLevel() + 1)
+  apiSearchScrollContainer.frame:SetPoint("TOPLEFT", apiSearchFrame, "TOPLEFT", 17, -50)
+  apiSearchScrollContainer.frame:SetPoint("BOTTOMRIGHT", apiSearchFrame, "BOTTOMRIGHT", -10, 10)
+
+  local apiSearchScroll = AceGUI:Create("ScrollFrame")
+  apiSearchScroll:SetLayout("List")
+  apiSearchScrollContainer:AddChild(apiSearchScroll)
+  apiSearchScroll:FixScroll(true)
+  apiSearchScroll.scrollframe:SetScript(
+    "OnScrollRangeChanged",
+    function(frame)
+      frame.obj:DoLayout()
+    end
+  )
+
+  local snippetOnClickCallback = function(self)
+    if self.isSystem then
+      filterInput:SetText(self.name)
+    else
+      self.editor.editBox:Insert(self.name)
+      self.editor:SetFocus()
+    end
+  end
+
+  local function loadBlizzardAPIDocumentation()
+    local apiAddonName = "APIDocumentation"
+    local _, loaded = IsAddOnLoaded(apiAddonName)
+    if not loaded then
+      local ok, ret = LoadAddOn(apiAddonName)
+      if not ok then
+        local messages = { L["AddOn: APIDocumentation is %s."]:format(ret) }
+        if ret == "DISABLED" then
+          table.insert(messages, L["Please enable it in your AddOn list."])
+        elseif ret == "MISSING" then
+          table.insert(messages, L["Please install it."])
+        end
+        WeakAuras.prettyPrint(table.concat(messages, " "))
+        return
+      end
+    end
+    if type(APIDocumentation) ~= "table" or type(APIDocumentation.systems) ~= "table" then
+      WeakAuras.prettyPrint(L["AddOn: APIDocumentation is not loaded correctly."])
+      return
+    end
+    if #APIDocumentation.systems == 0 then
+      APIDocumentation:OnLoad()
+    end
+    return true
+  end
+
+  local function addLine(results, apiInfo)
+    local name
+    if apiInfo.Type == "System" then
+      name = apiInfo.Namespace
+    elseif apiInfo.Type == "ScriptObject" then
+      name = apiInfo.Name
+    elseif apiInfo.Type == "Function" then
+      name = apiInfo:GetFullName()
+    elseif apiInfo.Type == "Event" then
+      name = apiInfo.LiteralName
+    elseif apiInfo.Type == "CVar" then
+      name = apiInfo.Name
+    end
+    table.insert(results, { name = name, apiInfo = apiInfo })
+  end
+
+  local function APIListSystems()
+    local results = {}
+    for i, systemInfo in ipairs(APIDocumentation.systems) do
+      if (systemInfo.Namespace or systemInfo.Type == "ScriptObject") and #systemInfo.Functions > 0 then
+        addLine(results, systemInfo)
+      end
+    end
+    table.sort(results, function(a, b)
+      return a.name < b.name
+    end)
+    return results
+  end
+
+  local function APISearch(word)
+    local lowerWord = word:lower()
+    local results = {}
+
+    -- if search match name of namespace, show all functions & events for the namespace, and also show all other functions & events matching the search
+    -- if search is composed with name of a namespace and a word separated by a dot, show matching function for matching namespace
+
+    local nsName, rest = lowerWord:match("^([%w%_]+)(.*)")
+    local funcName = rest and rest:match("^[%.:]([%w%_]+)")
+
+    for _, systemInfo in ipairs(APIDocumentation.systems) do
+      -- search for namespaceName or namespaceName.functionName
+      local systemName = systemInfo.Namespace or (systemInfo.Type == "ScriptObject" and systemInfo.Name)
+      local systemMatch = nsName and #nsName >= 4
+        and systemName and systemName:lower():match(nsName)
+
+      local functions = systemMatch and systemInfo.Type == "ScriptObject" and systemInfo:ListAllAPI().functions or systemInfo.Functions
+      for _, apiInfo in ipairs(functions) do
+        if systemMatch then
+          if funcName then
+            if apiInfo:MatchesSearchString(funcName) then
+              addLine(results, apiInfo)
+            end
+          else
+            addLine(results, apiInfo)
+          end
+        else
+          if apiInfo:MatchesSearchString(lowerWord) then
+            addLine(results, apiInfo)
+          end
+        end
+      end
+
+      if systemMatch and rest == "" then
+        for _, apiInfo in ipairs(systemInfo.Events) do
+          addLine(results, apiInfo)
+        end
+      else
+        for _, apiInfo in ipairs(systemInfo.Events) do
+          if apiInfo:MatchesSearchString(lowerWord) then
+            addLine(results, apiInfo)
+          end
+        end
+      end
+
+      if systemInfo.CVars then
+        if systemMatch and rest == "" then
+          for _, apiInfo in ipairs(systemInfo.CVars) do
+            addLine(results, apiInfo)
+          end
+        else
+          for _, apiInfo in ipairs(systemInfo.CVars) do
+            if apiInfo:MatchesSearchString(lowerWord) then
+              addLine(results, apiInfo)
+            end
+          end
+        end
+      end
+    end
+
+    return results
+  end
+
+  local lastSearch = nil
+  makeAPISearch = function(apiToSearchFor)
+    if not loadBlizzardAPIDocumentation() then
+      return
+    end
+    local results
+    if not apiToSearchFor or #apiToSearchFor < 4 then
+      if lastSearch == "" then return end
+      results = APIListSystems()
+      lastSearch = ""
+    else
+      if lastSearch == apiToSearchFor then return end
+      results = APISearch(apiToSearchFor)
+      lastSearch = apiToSearchFor
+    end
+    apiSearchScroll:ReleaseChildren()
+    for _, element in ipairs(results) do
+      local apiInfo = element.apiInfo
+      if apiInfo then
+        local button = AceGUI:Create("WeakAurasSnippetButton")
+        button:SetTitle(element.name)
+        button:SetEditable(false)
+        button:SetHeight(20)
+        button:SetRelativeWidth(1)
+        if apiInfo.Type ~= "System" and apiInfo.Type ~= "ScriptObject" and apiInfo.GetDetailedOutputLines then
+          local desc = table.concat(apiInfo:GetDetailedOutputLines(), "\n")
+          button:SetDescription(desc)
+        else
+          button:SetDescription()
+        end
+        button.name = element.name
+        button.editor = editor
+        button.isSystem = apiInfo.Type == "System" or apiInfo.Type == "ScriptObject"
+        button:SetCallback("OnClick", snippetOnClickCallback)
+        apiSearchScroll:AddChild(button)
+      end
+    end
+  end
+
+  apiSearchFrame:Hide()
+
+  -- Toggle the side bar on click
+  apiSearchButton:SetScript(
+    "OnClick",
+    function()
+      if apiSearchFrame:IsShown() then
+        apiSearchFrame:Hide()
+      else
+        apiSearchFrame:Show()
+        apiSearchFrame:ClearAllPoints()
+        apiSearchFrame:SetPoint("TOPLEFT", group.frame, "TOPRIGHT", 20, 0)
+        apiSearchFrame:SetPoint("BOTTOMLEFT", group.frame, "BOTTOMRIGHT", 20, 0)
+        filterInput:SetFocus()
+        if snippetsFrame and snippetsFrame:IsShown() then
+          snippetsFrame:Hide()
+        end
+      end
+    end
+  )
+
+  editor.editBox.timeMachine = {}
+  editor.editBox.timeMachinePos = 1
+  local TimeMachineMaximumRollback = 10
+
+  -- These events aren’t supported in the editbox, so we add undo/redo buttons below instead...
+  --[[editor.editBox:HookScript(
     "OnKeyDown",
-    function(_, key)
+    function(self, key)
+      -- CTRL + S saves and closes
       if IsControlKeyDown() and key == "S" then
         group:Close()
+      elseif key == "Z" and IsControlKeyDown() then
+        self:SetPropagateKeyboardInput(false)
+        if self.timeMachine[self.timeMachinePos + 1] then
+          self.timeMachinePos = self.timeMachinePos + 1
+          self.skipOnTextChanged = true
+          originalSetText(self, self.timeMachine[self.timeMachinePos][1])
+          self:SetCursorPosition(self.timeMachine[self.timeMachinePos][2])
+        end
+      elseif key == "Y" and IsControlKeyDown() then
+        self:SetPropagateKeyboardInput(false)
+        if self.timeMachine[self.timeMachinePos - 1] then
+          self.timeMachinePos = self.timeMachinePos - 1
+          self.skipOnTextChanged = true
+          originalSetText(self, self.timeMachine[self.timeMachinePos][1])
+          self:SetCursorPosition(self.timeMachine[self.timeMachinePos][2])
+        end
       end
-      if key == "ESCAPE" then
-        group:CancelClose()
+    end
+  )]]
+
+  editor.editBox:HookScript(
+    "OnTextChanged",
+    function(self, userInput)
+      local str = editor.editBox:GetText()
+      if not str or str:trim() == "" or editor.combinedText == true then
+        self.group.editorError:SetText("")
+      else
+        local func, errorString
+        if (self.group.enclose) then
+          func, errorString = OptionsPrivate.Private.LoadFunction("return function() " .. str .. "\n end", self.group.data.id, true)
+        else
+          func, errorString = OptionsPrivate.Private.LoadFunction("return " .. str, self.group.data.id, true)
+        end
+        if not errorString and self.group.validator then
+          errorString = self.group.validator(func)
+        end
+        if errorString then
+          if self.url then
+            helpButton:Show()
+          end
+          self.group.editorError:Show()
+          self.group.editorError:SetText(errorString)
+        else
+          self.group.editorError:SetText("")
+        end
       end
+
+      if not userInput then return end
+      if self.skipOnTextChanged then
+        self.skipOnTextChanged = false
+        return
+      end
+      local cursorPosition = self:GetCursorPosition()
+      local text = originalGetText(self)
+      if IndentationLib then
+        text, cursorPosition = IndentationLib.stripWowColorsWithPos(text, cursorPosition)
+      end
+      if self.timeMachine[1] and text == self.timeMachine[1][1] then
+        return
+      end
+      -- if cursor is not at position 1, remove elements before cursor
+      for i = 2, self.timeMachinePos do
+        table.remove(self.timeMachine, 1)
+      end
+      -- insert current text
+      table.insert(self.timeMachine, 1, {text, cursorPosition - 1})
+      -- timeMachine is limited to a number of TimeMachineMaximumRollback elements
+      for i = #self.timeMachine, TimeMachineMaximumRollback + 1, -1 do
+        table.remove(self.timeMachine, i)
+      end
+      self.timeMachinePos = 1
     end
   )
 
@@ -516,53 +871,86 @@ local function ConstructTextEditor(frame)
   )
 
   local editorError = group.frame:CreateFontString(nil, "OVERLAY")
-  editorError:SetFont(STANDARD_TEXT_FONT, 12)
+  editorError:SetFont(STANDARD_TEXT_FONT, 12, "")
   editorError:SetJustifyH("LEFT")
   editorError:SetJustifyV("TOP")
   editorError:SetTextColor(1, 0, 0)
   editorError:SetPoint("LEFT", helpButton, "RIGHT", 0, 4)
   editorError:SetPoint("RIGHT", settings_frame, "LEFT")
+  group.editorError = editorError
 
-  local editorLine = CreateFrame("Editbox", nil, group.frame)
+  local editorLine = CreateFrame("EditBox", nil, group.frame)
+  editorLine:SetFrameLevel(group.frame:GetFrameLevel() + 1)
+  WeakAuras.XMLTemplates["InputBoxTemplate"](editorLine)
   -- Set script on enter pressed..
-  editorLine:SetPoint("BOTTOMRIGHT", editor.frame, "TOPRIGHT", -100, -15)
-  editorLine:SetFont(STANDARD_TEXT_FONT, 10)
+  editorLine:SetPoint("RIGHT", snippetsButton, "LEFT", -10, 0)
+  editorLine:SetFont(STANDARD_TEXT_FONT, 10, "")
   editorLine:SetJustifyH("RIGHT")
-  editorLine:SetWidth(80)
+  editorLine:SetWidth(30)
   editorLine:SetHeight(20)
   editorLine:SetNumeric(true)
-  editorLine:SetTextInsets(10, 10, 0, 0)
+  editorLine:SetTextInsets(0, 5, 0, 0)
   editorLine:SetAutoFocus(false)
 
-  urlText:SetScript(
-    "OnChar",
-    function(self)
-      self:SetText(group.url)
-      self:HighlightText()
-    end
-  )
-  urlText:SetScript(
-    "OnEscapePressed",
-    function()
-      urlText:ClearFocus()
-      urlText:Hide()
-      urlCopyLabel:Hide()
-      helpButton:Show()
-      editor:SetFocus()
-    end
-  )
+  local editorLineText = group.frame:CreateFontString(nil, "OVERLAY")
+  editorLineText:SetFont(STANDARD_TEXT_FONT, 10, "")
+  editorLineText:SetTextColor(1, 1, 1)
+  editorLineText:SetText(L["Line"])
+  editorLineText:SetPoint("RIGHT", editorLine, "LEFT", -8, 0)
 
-  helpButton:SetScript(
-    "OnClick",
-    function()
-      urlText:Show()
-      urlText:SetFocus()
-      urlText:HighlightText()
-      urlCopyLabel:Show()
-      helpButton:Hide()
-      editorError:Hide()
+  local redoButton = CreateFrame("Button", nil, editorLine)
+  redoButton:SetFrameLevel(editorLine:GetFrameLevel() + 1)
+  redoButton:SetPoint("RIGHT", editorLineText, "LEFT", -10, 0)
+  redoButton:SetSize(20, 20)
+  redoButton:SetNormalTexture("Interface\\AddOns\\WeakAuras\\Media\\Textures\\undo")
+  local redoNormal = redoButton:GetNormalTexture()
+  redoNormal:SetAllPoints()
+  redoNormal:SetTexCoord(1, 0, 0, 1)
+  redoNormal:SetBlendMode("BLEND")
+  redoButton:SetHighlightTexture("Interface\\AddOns\\WeakAuras\\Media\\Textures\\undo-highlight")
+  local redoHighlight = redoButton:GetHighlightTexture()
+  redoHighlight:SetAllPoints()
+  redoHighlight:SetTexCoord(1, 0, 0, 1)
+  redoHighlight:SetBlendMode("BLEND")
+
+  local undoButton = CreateFrame("Button", nil, redoButton)
+  undoButton:SetFrameLevel(redoButton:GetFrameLevel() + 1)
+  undoButton:SetPoint("RIGHT", redoButton, "LEFT", -10, 0)
+  undoButton:SetSize(20, 20)
+  undoButton:SetNormalTexture("Interface\\AddOns\\WeakAuras\\Media\\Textures\\undo")
+  local undoNormal = undoButton:GetNormalTexture()
+  undoNormal:SetAllPoints()
+  undoNormal:SetTexCoord(0, 1, 0, 1)
+  undoNormal:SetBlendMode("BLEND")
+  undoButton:SetHighlightTexture("Interface\\AddOns\\WeakAuras\\Media\\Textures\\undo-highlight")
+  local undoHighlight = undoButton:GetHighlightTexture()
+  undoHighlight:SetAllPoints()
+  undoHighlight:SetTexCoord(0, 1, 0, 1)
+  undoHighlight:SetBlendMode("BLEND")
+
+  redoButton:SetScript("OnClick", function()
+    local self = editor.editBox
+    if self.timeMachine[self.timeMachinePos - 1] then
+      self.timeMachinePos = self.timeMachinePos - 1
+      self.skipOnTextChanged = true
+      originalSetText(self, self.timeMachine[self.timeMachinePos][1])
+      self:SetCursorPosition(self.timeMachine[self.timeMachinePos][2])
     end
-  )
+  end)
+
+  undoButton:SetScript("OnClick", function()
+    local self = editor.editBox
+    if self.timeMachine[self.timeMachinePos + 1] then
+      self.timeMachinePos = self.timeMachinePos + 1
+      self.skipOnTextChanged = true
+      originalSetText(self, self.timeMachine[self.timeMachinePos][1])
+      self:SetCursorPosition(self.timeMachine[self.timeMachinePos][2])
+    end
+  end)
+
+  helpButton:SetScript("OnClick", function()
+    OptionsPrivate.ToggleTip(helpButton, group.url, L["Help"], "")
+  end)
 
   local oldOnCursorChanged = editor.editBox:GetScript("OnCursorChanged")
   editor.editBox:SetScript(
@@ -604,18 +992,23 @@ local function ConstructTextEditor(frame)
     self.reloadOptions = reloadOptions
     self.setOnParent = setOnParent
     self.url = url
-    urlText:SetText(url or "")
-    urlText:Hide()
-    urlCopyLabel:Hide()
+    self.enclose = enclose
+    self.validator = validator
     if url then
       helpButton:Show()
     else
       helpButton:Hide()
     end
     if (frame.window == "texture") then
-      frame.texturePicker:CancelClose()
+      local texturepicker = OptionsPrivate.TexturePicker(frame, true)
+      if texturepicker then
+        texturepicker:CancelClose()
+      end
     elseif (frame.window == "icon") then
-      frame.iconPicker:CancelClose()
+      local iconpicker = OptionsPrivate.IconPicker(frame, true)
+      if iconpicker then
+        iconpicker:CancelClose()
+      end
     end
     frame.window = "texteditor"
     frame:UpdateFrameVisible()
@@ -629,45 +1022,12 @@ local function ConstructTextEditor(frame)
       end
     end
     editor:SetLabel(title)
+    editor.editBox.timeMachine = {}
+    editor.editBox.timeMachinePos = 1
     editor.editBox:SetScript(
       "OnEscapePressed",
       function()
-        group:CancelClose()
-      end
-    )
-    self.oldOnTextChanged = editor.editBox:GetScript("OnTextChanged")
-    editor.editBox:SetScript(
-      "OnTextChanged",
-      function(...)
-        local str = editor.editBox:GetText()
-        if not str or str:trim() == "" or editor.combinedText == true then
-          editorError:SetText("")
-        else
-          local func, errorString
-          if (enclose) then
-            func, errorString = loadstring("return function() " .. str .. "\n end")
-          else
-            func, errorString = loadstring("return " .. str)
-          end
-          if not errorString and validator then
-            local ok, validate = Retail.xpcall(func, function(err) errorString = err end)
-            if ok then
-              errorString = validator(validate)
-            end
-          end
-          if errorString then
-            urlText:Hide()
-            urlCopyLabel:Hide()
-            if self.url then
-              helpButton:Show()
-            end
-            editorError:Show()
-            editorError:SetText(errorString)
-          else
-            editorError:SetText("")
-          end
-        end
-        self.oldOnTextChanged(...)
+        -- catch it so that escape doesn't default to losing focus (after which another escape would close config)
       end
     )
 
@@ -713,13 +1073,13 @@ local function ConstructTextEditor(frame)
   end
 
   function group.CancelClose(self)
-    editor.editBox:SetScript("OnTextChanged", self.oldOnTextChanged)
     editor:ClearFocus()
+    frame:HideTip()
     frame.window = "default"
     frame:UpdateFrameVisible()
   end
 
-  local function extractTexts(input, ids)
+  local function extractTexts(input)
     local texts = {}
 
     local currentPos, id, startIdLine, startId, endId, endIdLine
@@ -761,7 +1121,7 @@ local function ConstructTextEditor(frame)
       OptionsPrivate.Private.ValueToPath(self.data, self.path, editor:GetText())
       WeakAuras.Add(self.data)
     else
-      local textById = editor.combinedText and extractTexts(editor:GetText(), self.data.controlledChildren)
+      local textById = editor.combinedText and extractTexts(editor:GetText())
       for child in OptionsPrivate.Private.TraverseLeafsOrAura(self.data) do
         local text = editor.combinedText and (textById[child.id] or "") or editor:GetText()
         OptionsPrivate.Private.ValueToPath(child, self.multipath and self.path[child.id] or self.path, text)
@@ -772,8 +1132,8 @@ local function ConstructTextEditor(frame)
 
     WeakAuras.ClearAndUpdateOptions(self.data.id)
 
-    editor.editBox:SetScript("OnTextChanged", self.oldOnTextChanged)
     editor:ClearFocus()
+
     frame.window = "default"
     frame:UpdateFrameVisible()
     WeakAuras.FillOptions()
@@ -782,7 +1142,7 @@ local function ConstructTextEditor(frame)
   return group
 end
 
-function OptionsPrivate.TextEditor(frame)
-  textEditor = textEditor or ConstructTextEditor(frame)
+function OptionsPrivate.TextEditor(frame, noConstruct)
+  textEditor = textEditor or (not noConstruct and ConstructTextEditor(frame))
   return textEditor
 end

@@ -1,13 +1,40 @@
+# Local environment
 .env
-WeakAuras_Main.lua
-WeakAuras_Options.lua
-WeakAuras_Templates.lua
-# WeakAuras/Libs/*
-!WeakAuras/Libs/LibDeflate
-format.bat
-**/desktop.ini
+.env.*
+!.env.example
+
+# Local agent/tool caches
+.agents-cache/
+
+# Local editor/OS files
+.vscode/
+.idea/
+.codex/
+*.suo
+*.user
 .DS_Store
-.release
-.install
-.lua/*
-.vscode
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*~
+
+# Release/package output
+.release/
+.release-changelog.md
+.release-changelog-section.md
+.discord-release.md
+*.zip
+*.tar.gz
+*.tgz
+
+# Generated local context dumps
+prompt.txt

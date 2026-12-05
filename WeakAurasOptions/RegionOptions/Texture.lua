@@ -1,5 +1,8 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, OptionsPrivate = ...
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class OptionsPrivate
+local OptionsPrivate = select(2, ...)
 
 local L = WeakAuras.L
 
@@ -19,98 +22,85 @@ local function createOptions(id, data)
       width = 0.15,
       order = 1.1,
       func = function()
-        OptionsPrivate.OpenTexturePicker(data, {}, {
+        local path = {}
+        local paths = {}
+        for child in OptionsPrivate.Private.TraverseLeafsOrAura(data) do
+          paths[child.id] = path
+        end
+        OptionsPrivate.OpenTexturePicker(data, paths, {
           texture = "texture",
           color = "color",
-          rotate = "rotate",
-          discrete_rotation = "discrete_rotation",
-          rotation = "rotation",
           mirror = "mirror",
           blendMode = "blendMode"
-        }, OptionsPrivate.Private.texture_types);
+        }, OptionsPrivate.Private.texture_types, nil, true)
       end,
       imageWidth = 24,
       imageHeight = 24,
       control = "WeakAurasIcon",
       image = "Interface\\AddOns\\WeakAuras\\Media\\Textures\\browse",
     },
-    desaturate = {
-      type = "toggle",
-      width = WeakAuras.normalWidth,
-      name = L["Desaturate"],
-      order = 2,
-    },
-    space2 = {
-      type = "execute",
-      name = "",
-      width = WeakAuras.normalWidth,
-      order = 5,
-      image = function() return "", 0, 0 end,
-    },
     color = {
       type = "color",
       width = WeakAuras.normalWidth,
       name = L["Color"],
       hasAlpha = true,
-      order = 10
+      order = 2
+    },
+    desaturate = {
+      type = "toggle",
+      width = WeakAuras.normalWidth,
+      name = L["Desaturate"],
+      order = 3,
+    },
+    alpha = {
+      type = "range",
+      control = "WeakAurasSpinBox",
+      width = WeakAuras.normalWidth,
+      name = L["Alpha"],
+      order = 4,
+      min = 0,
+      max = 1,
+      bigStep = 0.01,
+      isPercent = true
     },
     blendMode = {
       type = "select",
       width = WeakAuras.normalWidth,
       name = L["Blend Mode"],
-      order = 12,
+      order = 5,
       values = OptionsPrivate.Private.blend_types
     },
     mirror = {
       type = "toggle",
       width = WeakAuras.normalWidth,
       name = L["Mirror"],
-      order = 20
+      order = 6
     },
-    alpha = {
-      type = "range",
+    textureWrapMode = {
+      type = "select",
       width = WeakAuras.normalWidth,
-      name = L["Alpha"],
-      order = 25,
-      min = 0,
-      max = 1,
-      bigStep = 0.01,
-      isPercent = true
+      name = OptionsPrivate.SetOptionTextDisabled(L["Texture Wrap"]),
+      desc = OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      order = 7,
+      values = OptionsPrivate.Private.texture_wrap_types,
     },
     rotate = {
       type = "toggle",
       width = WeakAuras.normalWidth,
       name = L["Allow Full Rotation"],
-      order = 30
+      order = 8,
     },
     rotation = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["Rotation"],
       min = 0,
       max = 360,
       step = 1,
       bigStep = 3,
-      order = 35,
-      hidden = function() return not data.rotate end
+      order = 9,
     },
-    discrete_rotation = {
-      type = "range",
-      width = WeakAuras.normalWidth,
-      name = L["Discrete Rotation"],
-      min = 0,
-      max = 360,
-      step = 90,
-      order = 35,
-      hidden = function() return data.rotate end
-    },
-    -- textureWrapMode = {
-    --   type = "select",
-    --   width = WeakAuras.normalWidth,
-    --   name = L["Texture Wrap"],
-    --   order = 36,
-    --   values = OptionsPrivate.Private.texture_wrap_types
-    -- },
     endHeader = {
       type = "header",
       order = 100,
@@ -125,7 +115,7 @@ local function createOptions(id, data)
 end
 
 local function createThumbnail()
-  local borderframe = CreateFrame("FRAME", nil, UIParent);
+  local borderframe = CreateFrame("Frame", nil, UIParent);
   borderframe:SetWidth(32);
   borderframe:SetHeight(32);
 
@@ -141,6 +131,17 @@ local function createThumbnail()
   return borderframe;
 end
 
+local SQRT2 = sqrt(2)
+local function GetRotatedPoints(degrees, scaleForFullRotate)
+  degrees = degrees or 0
+  local angle = rad(135 - degrees);
+  local factor = scaleForFullRotate and 1 or SQRT2
+  local vx = math.cos(angle) / factor
+  local vy = math.sin(angle) / factor
+
+  return 0.5+vx,0.5-vy , 0.5-vy,0.5-vx , 0.5+vy,0.5+vx , 0.5-vx,0.5+vy
+end
+
 local function modifyThumbnail(parent, region, data, fullModify, size)
   size = size or 30;
   local scale;
@@ -154,28 +155,11 @@ local function modifyThumbnail(parent, region, data, fullModify, size)
     region.texture:SetHeight(scale * data.height);
   end
 
-  WeakAuras.SetTextureOrAtlas(region.texture, data.texture, data.textureWrapMode, data.textureWrapMode);
+  OptionsPrivate.Private.SetTextureOrAtlas(region.texture, data.texture, data.textureWrapMode, data.textureWrapMode);
   region.texture:SetVertexColor(data.color[1], data.color[2], data.color[3], data.color[4]);
   region.texture:SetBlendMode(data.blendMode);
 
-  local ulx,uly , llx,lly , urx,ury , lrx,lry;
-  if(data.rotate) then
-    local angle = rad(135 - data.rotation);
-    local vx = math.cos(angle);
-    local vy = math.sin(angle);
-
-    ulx,uly , llx,lly , urx,ury , lrx,lry = 0.5+vx,0.5-vy , 0.5-vy,0.5-vx , 0.5+vy,0.5+vx , 0.5-vx,0.5+vy;
-  else
-    if(data.discrete_rotation == 0 or data.discrete_rotation == 360) then
-      ulx,uly , llx,lly , urx,ury , lrx,lry = 0,0 , 0,1 , 1,0 , 1,1;
-    elseif(data.discrete_rotation == 90) then
-      ulx,uly , llx,lly , urx,ury , lrx,lry = 1,0 , 0,0 , 1,1 , 0,1;
-    elseif(data.discrete_rotation == 180) then
-      ulx,uly , llx,lly , urx,ury , lrx,lry = 1,1 , 1,0 , 0,1 , 0,0;
-    elseif(data.discrete_rotation == 270) then
-      ulx,uly , llx,lly , urx,ury , lrx,lry = 0,1 , 1,1 , 0,0 , 1,0;
-    end
-  end
+  local ulx,uly , llx,lly , urx,ury , lrx,lry = GetRotatedPoints(data.rotation, data.rotate)
   if(data.mirror) then
     region.texture:SetTexCoord(urx,ury , lrx,lry , ulx,uly , llx,lly);
   else
@@ -194,7 +178,7 @@ local function createIcon()
     rotation = 0;
   };
 
-  local thumbnail = createThumbnail(UIParent);
+  local thumbnail = createThumbnail();
   modifyThumbnail(UIParent, thumbnail, data, nil, 50);
 
   return thumbnail;
@@ -209,7 +193,7 @@ local templates = {
   {
     title = L["Star"],
     data = {
-      texture = "Spells\\T_Star3",
+      texture = "Spells\\T_Star3", -- "241049"
       blendMode = "ADD",
       width = 200,
       height = 200,
@@ -219,7 +203,7 @@ local templates = {
   {
     title = L["Leaf"],
     data = {
-      texture = "Spells\\Nature_Rune_128",
+      texture = "Spells\\Nature_Rune_128", -- "166606"
       blendMode = "ADD",
       width = 200,
       height = 200,
@@ -229,7 +213,7 @@ local templates = {
   {
     title = L["Hawk"],
     data = {
-      texture = "Spells\\Aspect_Hawk",
+      texture = "Spells\\Aspect_Hawk", -- "165609"
       blendMode = "ADD",
       width = 200,
       height = 200,
@@ -248,12 +232,8 @@ local templates = {
   },
 }
 
-if WeakAuras.IsClassic() then
-  table.remove(templates, 2)
-end
-
-local function GetAnchors(data)
-  return OptionsPrivate.Private.default_types_for_anchor
-end
-
-WeakAuras.RegisterRegionOptions("texture", createOptions, createIcon, L["Texture"], createThumbnail, modifyThumbnail, L["Shows a custom texture"], templates, GetAnchors);
+OptionsPrivate.registerRegions = OptionsPrivate.registerRegions or {}
+table.insert(OptionsPrivate.registerRegions, function()
+  OptionsPrivate.Private.RegisterRegionOptions("texture", createOptions, createIcon, L["Texture"], createThumbnail, modifyThumbnail,
+                                    L["Shows a custom texture"], templates);
+end)

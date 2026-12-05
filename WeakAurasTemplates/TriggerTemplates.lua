@@ -4,7 +4,8 @@ local AddonName, TemplatePrivate = ...
 
 local AceGUI = LibStub("AceGUI-3.0");
 local floor, ceil, tinsert = floor, ceil, tinsert;
-local CreateFrame, UnitClass, UnitRace, GetSpecialization = CreateFrame, UnitClass, UnitRace, GetSpecialization;
+local CreateFrame, UnitClass, UnitRace = CreateFrame, UnitClass, UnitRace;
+---@class WeakAuras
 local WeakAuras = WeakAuras;
 local L = WeakAuras.L
 
@@ -49,17 +50,18 @@ local function changes(property, regionType)
       property = regionColorProperty[regionType],
     };
   elseif property == "glow" and (regionType == "icon" or regionType == "aurabar") then
+    local subregionPos = regionType == "aurabar" and 1 or 2
     return {
       value = true,
-      property = "sub.2.glow"
+      property = "sub."..subregionPos..".glow"
     };
-  elseif WeakAuras.regionTypes[regionType].default[property] == nil then
+  elseif TemplatePrivate.Private.regionTypes[regionType].default[property] == nil then
     return nil;
-  -- elseif property == "cooldownSwipe" then
-  --   return {
-  --     value = true,
-  --     property = "cooldownSwipe",
-  --   };
+  elseif property == "cooldownSwipe" then
+    return {
+      value = true,
+      property = "cooldownSwipe",
+    };
   elseif property == "alpha" then
     return {
       value = 0.5,
@@ -162,10 +164,6 @@ local function missingBuffGreyed(conditions, trigger, regionType)
   tinsert(conditions, buildCondition(trigger, checks.buffedFalseAuraAlways, {changes("grey", regionType)}));
 end
 
-local function hasTargetAlpha(conditions, regionType)
-  tinsert(conditions, buildCondition(nil, checks.hasTarget, {changes("alpha", regionType)}));
-end
-
 local function isNotUsableBlue(conditions, trigger, regionType)
   tinsert(conditions, buildCondition(trigger, checks.usable, {changes("blue", regionType)}));
 end
@@ -175,11 +173,11 @@ local function insufficientResourcesBlue(conditions, trigger, regionType)
 end
 
 local function hasChargesGrey(conditions, trigger, regionType)
-  -- if regionType == "icon" then
-    -- tinsert(conditions, buildCondition(trigger, checks.charges, {changes("cooldownSwipe", regionType)}));
-  -- else
+  if regionType == "icon" then
+    tinsert(conditions, buildCondition(trigger, checks.charges, {changes("cooldownSwipe", regionType)}));
+  else
     tinsert(conditions, buildCondition(trigger, checks.charges, {changes("grey", regionType)}));
-  -- end
+  end
 end
 
 local function isOnCdGrey(conditions, trigger, regionType)
@@ -188,11 +186,16 @@ end
 
 local function GenericGlow(conditions, trigger, regionType, check)
   if regionType == "icon" then
-    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType), changes("glow", regionType), changes("white", regionType)}));
+    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType),
+                                                        changes("glow", regionType),
+                                                        changes("white", regionType)}));
   elseif regionType == "aurabar" then
-    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType), changes("glow", regionType), changes("yellow", regionType)}));
+    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType),
+                                                        changes("glow", regionType),
+                                                        changes("yellow", regionType)}));
   elseif regionType == "progresstexture" then
-    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType), changes("yellow", regionType)}));
+    tinsert(conditions, buildCondition(trigger, check, {changes("inverse", regionType),
+                                                        changes("yellow", regionType)}));
   else
     tinsert(conditions, buildCondition(trigger, check, {changes("yellow", regionType)}));
   end
@@ -242,7 +245,7 @@ local function itemInRangeRed(conditions, trigger, regionType)
   tinsert(conditions, buildCondition(trigger, checks.itemInRange, {changes("red", regionType)}));
 end
 
-local function createBuffTrigger(triggers, position, item, buffShowOn, isBuff)
+local function createBuffTrigger(triggers, position, item, buffShowOn, isBuff, data)
   triggers[position] = {
     trigger = {
       unit = item.unit or isBuff and "player" or "target",
@@ -290,6 +293,15 @@ local function createBuffTrigger(triggers, position, item, buffShowOn, isBuff)
   end
   if (item.unit == "multi") then
     triggers[position].trigger.spellId = item.buffId or item.spell;
+  end
+
+  if item.progressSource then
+    data.progressSource = { position, item.progressSource }
+  end
+
+  if item.maxProgress then
+    data.useAdjustededMax = true
+    data.adjustedMax = item.maxProgress
   end
 end
 
@@ -370,6 +382,7 @@ local function createAbilityTrigger(triggers, position, item, genericShowOn)
       spellName = item.spell,
       use_genericShowOn = true,
       genericShowOn = genericShowOn,
+      use_exact_spellName = item.exactSpellId
     }
   };
   if genericShowOn == "showOnReady" then
@@ -433,13 +446,13 @@ local function createAbilityAndDurationTrigger(triggers, item)
   createAbilityTrigger(triggers, 2, item, "showAlways");
 end
 
-local function createAbilityAndBuffTrigger(triggers, item)
-  createBuffTrigger(triggers, 1, item, "showOnActive", true);
+local function createAbilityAndBuffTrigger(triggers, item, data)
+  createBuffTrigger(triggers, 1, item, "showOnActive", true, data);
   createAbilityTrigger(triggers, 2, item, "showAlways");
 end
 
-local function createAbilityAndDebuffTrigger(triggers, item)
-  createBuffTrigger(triggers, 1, item, "showOnActive", false);
+local function createAbilityAndDebuffTrigger(triggers, item, data)
+  createBuffTrigger(triggers, 1, item, "showOnActive", false, data);
   createAbilityTrigger(triggers, 2, item, "showAlways");
 end
 
@@ -451,7 +464,11 @@ end
 -- Create preview thumbnail
 local function createThumbnail(parent)
   -- Preview frame
-  local borderframe = CreateFrame("FRAME", nil, parent);
+  local borderframe = CreateFrame("Frame", nil, parent);
+  if parent then
+    borderframe:SetFrameLevel(parent:GetFrameLevel() + 1)
+  end
+  --- @cast borderframe table|Frame
   borderframe:SetWidth(32);
   borderframe:SetHeight(32);
 
@@ -462,7 +479,9 @@ local function createThumbnail(parent)
   border:SetTexCoord(0.2, 0.8, 0.2, 0.8);
 
   -- Main region
-  local region = CreateFrame("FRAME", nil, borderframe);
+  local region = CreateFrame("Frame", nil, borderframe);
+  region:SetFrameLevel(borderframe:GetFrameLevel() + 1)
+  --- @cast region table|Frame
   borderframe.region = region;
 
   -- Preview children
@@ -478,7 +497,7 @@ local function subTypesFor(item, regionType)
     target = function()
       local thumbnail = createThumbnail();
       local t1 = thumbnail:CreateTexture(nil, "ARTWORK");
-      t1:SetTexture("Interface\\Icons\\Inv_misc_pocketwatch_01");
+      t1:SetTexture([[Interface/Icons/INV_Misc_PocketWatch_01]]); -- 134376
       t1:SetAllPoints(thumbnail);
 
       thumbnail.elapsed = 0;
@@ -499,7 +518,7 @@ local function subTypesFor(item, regionType)
     glow = function()
       local thumbnail = createThumbnail();
       local t1 = thumbnail:CreateTexture(nil, "ARTWORK");
-      t1:SetTexture("Interface\\Icons\\Inv_misc_pocketwatch_01");
+      t1:SetTexture([[Interface/Icons/INV_Misc_PocketWatch_01]]); -- 134376
       t1:SetAllPoints(thumbnail);
       WeakAuras.ShowOverlayGlow(thumbnail); -- where to call HideOverlayGlow() ?
       return thumbnail;
@@ -507,7 +526,7 @@ local function subTypesFor(item, regionType)
     charges = function()
       local thumbnail = createThumbnail();
       local t1 = thumbnail:CreateTexture(nil, "ARTWORK");
-      t1:SetTexture("Interface\\Icons\\Inv_misc_pocketwatch_01");
+      t1:SetTexture([[Interface/Icons/INV_Misc_PocketWatch_01]]); -- 134376
       t1:SetAllPoints(thumbnail);
       local t2 = thumbnail:CreateFontString(nil, "ARTWORK");
       t2:SetFont(STANDARD_TEXT_FONT, 14, "OUTLINE");
@@ -516,14 +535,14 @@ local function subTypesFor(item, regionType)
       t2:SetPoint("BOTTOMRIGHT", -2, 2);
       return thumbnail;
     end,
-    cd = "Interface\\Icons\\Inv_misc_pocketwatch_02",
-    cd2 = "Interface\\Icons\\Inv_misc_pocketwatch_01",
+    cd = [[Interface/Icons/INV_Misc_PocketWatch_02]], -- 134377
+    cd2 = [[Interface/Icons/INV_Misc_PocketWatch_01]], -- 134376
   };
   local data = {}
   local dataGlow = {}
   if regionType == "aurabar" then
     dataGlow.subRegions = {
-      [1] = WeakAuras.getDefaultGlow(regionType)
+      [1] = TemplatePrivate.Private.getDefaultGlow(regionType)
     }
   end
   if (item.type == "ability") then
@@ -559,10 +578,10 @@ local function subTypesFor(item, regionType)
       end,
     });
     if (item.charges) then
-      -- data.cooldownSwipe = false
-      -- data.cooldownEdge = true
-      -- dataGlow.cooldownSwipe = false
-      -- dataGlow.cooldownEdge = true
+      data.cooldownSwipe = false
+      data.cooldownEdge = true
+      dataGlow.cooldownSwipe = false
+      dataGlow.cooldownEdge = true
       tinsert(types, {
         icon = icon.charges,
         title = L["Charge Tracking"],
@@ -721,10 +740,10 @@ local function subTypesFor(item, regionType)
         end,
       });
       if (item.duration) then
-        -- data.cooldownSwipe = false
-        -- data.cooldownEdge = true
-        -- dataGlow.cooldownSwipe = false
-        -- dataGlow.cooldownEdge = true
+        data.cooldownSwipe = false
+        data.cooldownEdge = true
+        dataGlow.cooldownSwipe = false
+        dataGlow.cooldownEdge = true
         tinsert(types, {
           icon = icon.glow,
           title = L["Show Cooldown and Duration"],
@@ -985,8 +1004,8 @@ local function subTypesFor(item, regionType)
       icon = icon.cd,
       title = L["Show Only if Buffed"],
       description = L["Only shows the aura if the target has the buff."],
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showOnActive", true);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showOnActive", true, data);
       end,
       data = data,
     });
@@ -995,8 +1014,8 @@ local function subTypesFor(item, regionType)
       title = L["Always Show"],
       description = L["Always shows the aura, highlight it if buffed."],
       buffShowOn = "showAlways",
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showAlways", true);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showAlways", true, data);
       end,
       createConditions = function(conditions, item, regionType)
         isBuffedGlowAuraAlways(conditions, 1, regionType);
@@ -1007,8 +1026,8 @@ local function subTypesFor(item, regionType)
       icon = icon.cd2,
       title = L["Always Show"],
       description = L["Always shows the aura, grey if buff not active."],
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showAlways", true);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showAlways", true, data);
       end,
       createConditions = function(conditions, item, regionType)
         missingBuffGreyed(conditions, 1, regionType);
@@ -1022,8 +1041,8 @@ local function subTypesFor(item, regionType)
       icon = icon.cd,
       title = L["Show Only if Debuffed"],
       description = L["Only show the aura if the target has the debuff."],
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showOnActive", false);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showOnActive", false, data);
       end,
       data = data,
     });
@@ -1031,8 +1050,8 @@ local function subTypesFor(item, regionType)
       icon = icon.glow,
       title = L["Always Show"],
       description = L["Always show the aura, highlight it if debuffed."],
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showAlways", false);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showAlways", false, data);
       end,
       createConditions = function(conditions, item, regionType)
         isBuffedGlowAuraAlways(conditions, 1, regionType);
@@ -1043,8 +1062,8 @@ local function subTypesFor(item, regionType)
       icon = icon.cd2,
       title = L["Always Show"],
       description = L["Always show the aura, turns grey if the debuff not active."],
-      createTriggers = function(triggers, item)
-        createBuffTrigger(triggers, 1, item, "showAlways", false);
+      createTriggers = function(triggers, item, data)
+        createBuffTrigger(triggers, 1, item, "showAlways", false, data);
       end,
       createConditions = function(conditions, item, regionType)
         missingBuffGreyed(conditions, 1, regionType);
@@ -1206,10 +1225,24 @@ end
 function WeakAuras.CreateTemplateView(Private, frame)
   TemplatePrivate.Private = Private
 
+  -- Enrich Display templates with default values
+  for regionType, regionData in pairs(TemplatePrivate.Private.regionOptions) do
+    if (regionData.templates) then
+      for _, item in ipairs(regionData.templates) do
+        for k, v in pairs(TemplatePrivate.Private.regionTypes[regionType].default) do
+          if (item.data[k] == nil) then
+            item.data[k] = v
+          end
+        end
+      end
+    end
+  end
+
   local newView = AceGUI:Create("InlineGroup");
   newView.frame:SetParent(frame);
+  newView.frame:SetFrameLevel(frame:GetFrameLevel() + 1)
   newView.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -17, 42);
-  newView.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 17, -10);
+  newView.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 17, -50);
   newView.frame:Hide();
   newView:SetLayout("fill");
 
@@ -1217,16 +1250,6 @@ function WeakAuras.CreateTemplateView(Private, frame)
   newViewScroll:SetLayout("flow");
   -- newViewScroll.frame:SetClipsChildren(true);
   newView:AddChild(newViewScroll);
-
-  local function createNewId(prefix)
-    local new_id = prefix or "New";
-    local num = 2;
-    while(WeakAuras.GetData(new_id)) do
-      new_id = prefix .. " " .. num;
-      num = num + 1;
-    end
-    return new_id;
-  end
 
   local function createConditionsFor(item, subType, regionType)
     if (subType.createConditions) then
@@ -1262,9 +1285,9 @@ function WeakAuras.CreateTemplateView(Private, frame)
     end
   end
 
-  local function createTriggersFor(item, subType)
+  local function createTriggersFor(item, subType, data)
     local triggers = {};
-    subType.createTriggers(triggers, item);
+    subType.createTriggers(triggers, item, data);
     return triggers;
   end
 
@@ -1294,7 +1317,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
     if (item.triggers) then
       triggers = item.triggers;
     else
-      triggers = createTriggersFor(item, subType);
+      triggers = createTriggersFor(item, subType, data);
     end
 
     data.triggers = {}
@@ -1317,7 +1340,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
     if (item.triggers) then
       triggers = item.triggers;
     else
-      triggers = createTriggersFor(item, subType);
+      triggers = createTriggersFor(item, subType, data);
     end
 
     for i, v in pairs(triggers) do
@@ -1342,7 +1365,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
     local button = AceGUI:Create("WeakAurasNewButton");
     button:SetTitle(regionData.displayName);
     if(type(regionData.icon) == "string" or type(regionData.icon) == "table") then
-      button:SetIcon(regionData.icon);
+      button:SetIcon(regionData.templateIcon);
     end
     button:SetDescription(regionData.description);
     button:SetFullWidth(true);
@@ -1371,7 +1394,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
       templateButton:SetDescription(item.description);
       templateButton:SetClick(function()
         newView.data = CopyTable(item.data);
-        WeakAuras.validate(newView.data, WeakAuras.data_stub);
+        TemplatePrivate.Private.validate(newView.data, TemplatePrivate.Private.data_stub);
         newView.data.internalVersion = WeakAuras.InternalVersion();
         newView.data.regionType = regionType;
         createButtons();
@@ -1397,25 +1420,6 @@ function WeakAuras.CreateTemplateView(Private, frame)
     spacer:SetFullWidth(true);
     spacer:SetText(" ");
     return spacer;
-  end
-
-  local function relativeWidth(totalWidth)
-    local columns = floor(totalWidth / 300);
-    return 1 / columns;
-  end
-
-  local function batchModeToggler(value)
-    if (not value) then
-      -- clean selection
-      for k in pairs(newView.chosenItemBatch) do
-        newView.chosenItemBatch[k] = nil;
-      end
-      for k, f in pairs(newView.chosenItemButtonsBatch) do
-        f.frame:UnlockHighlight();
-        newView.chosenItemButtonsBatch[k] = nil;
-      end
-      newView.batchButton:Hide();
-    end
   end
 
   local function createTriggerFlyout(section, fullWidth)
@@ -1472,7 +1476,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
               else
                 replaceTrigger(newView.data, item, subType);
                 replaceCondition(newView.data, item, subType);
-                newView.data.id = WeakAuras.FindUnusedId(item.title);
+                newView.data.id = TemplatePrivate.Private.FindUnusedId(item.title);
                 newView.data.load = {};
                 if (item.load) then
                   newView.data.load = CopyTable(item.load);
@@ -1533,7 +1537,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
         else
           replaceTrigger(newView.data, item, subType);
           replaceCondition(newView.data, item, subType);
-          newView.data.id = WeakAuras.FindUnusedId(item.title);
+          newView.data.id = TemplatePrivate.Private.FindUnusedId(item.title);
           newView.data.load = {};
           if (item.load) then
             newView.data.load = CopyTable(item.load);
@@ -1595,7 +1599,6 @@ function WeakAuras.CreateTemplateView(Private, frame)
       WeakAuras.FillOptions()
       WeakAuras.NewDisplayButton(data);
       WeakAuras.UpdateThumbnail(data);
-
     end
     for child in TemplatePrivate.Private.TraverseLeafsOrAura(data) do
       handle(child, item, subType);
@@ -1614,7 +1617,6 @@ function WeakAuras.CreateTemplateView(Private, frame)
       WeakAuras.FillOptions()
       WeakAuras.NewDisplayButton(data);
       WeakAuras.UpdateThumbnail(data);
-
     end
     for child in TemplatePrivate.Private.TraverseLeafsOrAura(data) do
       handle(child, item, subType);
@@ -1630,12 +1632,12 @@ function WeakAuras.CreateTemplateView(Private, frame)
     replaceButton:SetFullWidth(true);
     replaceButton:SetClick(function()
       replaceTriggers(newView.data, newView.chosenItem, newView.chosenSubType);
-      for _,v in pairs({"class", "spec", "talent", "race"}) do
+      for _,v in pairs({"class", "spec", "talent", "pvptalent", "race", "covenant"}) do
         newView.data.load[v] = nil;
         newView.data.load["use_"..v] = nil;
       end
-      newView.data.load.class = CopyTable(WeakAuras.data_stub.load.class);
-      newView.data.load.spec = CopyTable(WeakAuras.data_stub.load.spec);
+      newView.data.load.class = CopyTable(TemplatePrivate.Private.data_stub.load.class);
+      newView.data.load.spec = CopyTable(TemplatePrivate.Private.data_stub.load.spec);
       if (newView.chosenItem.load) then
         WeakAuras.DeepMixin(newView.data.load, newView.chosenItem.load)
       end
@@ -1660,7 +1662,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
     newView.batchModeLabel:Hide();
     if (not newView.data) then
       -- First step: Show region types
-      for regionType, regionData in pairs(WeakAuras.regionOptions) do
+      for regionType, regionData in pairs(TemplatePrivate.Private.regionOptions) do
         if (regionData.templates) then
           local button = createRegionButton(regionType, regionData, selectedItem);
           newViewScroll:AddChild(button);
@@ -1705,19 +1707,16 @@ function WeakAuras.CreateTemplateView(Private, frame)
       local classSelector = createDropdown("class", WeakAuras.class_types);
       newViewScroll:AddChild(classSelector);
 
-      if WeakAuras.IsRetail() then
-        local specSelector = createDropdown("spec", WeakAuras.spec_types_specific[newView.class]);
-        newViewScroll:AddChild(specSelector);
-        newViewScroll:AddChild(createSpacer());
-      end
-      if (WeakAuras.triggerTemplates.class[newView.class] and WeakAuras.triggerTemplates.class[newView.class][newView.spec]) then
-        createTriggerButtons(WeakAuras.triggerTemplates.class[newView.class][newView.spec], selectedItem);
+      if TemplatePrivate.triggerTemplates.class[newView.class]
+         and TemplatePrivate.triggerTemplates.class[newView.class][newView.spec]
+      then
+        createTriggerButtons(TemplatePrivate.triggerTemplates.class[newView.class][newView.spec], selectedItem);
       end
       local classHeader = AceGUI:Create("Heading");
       classHeader:SetFullWidth(true);
       newViewScroll:AddChild(classHeader);
 
-      createTriggerButton(WeakAuras.triggerTemplates.general, selectedItem);
+      createTriggerButton(TemplatePrivate.triggerTemplates.general, selectedItem);
 
       -- Race
       local raceHeader = AceGUI:Create("Heading");
@@ -1726,28 +1725,9 @@ function WeakAuras.CreateTemplateView(Private, frame)
       local raceSelector = createDropdown("race", WeakAuras.race_types);
       newViewScroll:AddChild(raceSelector);
       newViewScroll:AddChild(createSpacer());
-      if (WeakAuras.triggerTemplates.race[newView.race]) then
-        local group = createTriggerFlyout(WeakAuras.triggerTemplates.race[newView.race], true);
+      if (TemplatePrivate.triggerTemplates.race[newView.race]) then
+        local group = createTriggerFlyout(TemplatePrivate.triggerTemplates.race[newView.race], true)
         newViewScroll:AddChild(group);
-      end
-
-      -- Items
-      if not WeakAuras.IsClassic() then
-        local itemHeader = AceGUI:Create("Heading");
-        itemHeader:SetFullWidth(true);
-        newViewScroll:AddChild(itemHeader);
-        local itemTypes = {};
-        for _, section in pairs(WeakAuras.triggerTemplates.items) do
-          tinsert(itemTypes, section.title);
-        end
-        newView.item = newView.item or 1;
-        local itemSelector = createDropdown("item", itemTypes);
-        newViewScroll:AddChild(itemSelector);
-        newViewScroll:AddChild(createSpacer());
-        if (WeakAuras.triggerTemplates.items[newView.item]) then
-          local group = createTriggerFlyout(WeakAuras.triggerTemplates.items[newView.item].args, true);
-          newViewScroll:AddChild(group);
-        end
       end
 
       -- backButton
@@ -1775,10 +1755,11 @@ function WeakAuras.CreateTemplateView(Private, frame)
     end
   end
 
-  local batchModeLabel = CreateFrame("FRAME", "batchModeLabel", newView.frame);
+  local batchModeLabel = CreateFrame("Frame", "batchModeLabel", newView.frame);
+  batchModeLabel:SetFrameLevel(newView.frame:GetFrameLevel() + 1)
   batchModeLabel:SetSize(300, 20);
   local batchModeLabelString = batchModeLabel:CreateFontString(nil, "ARTWORK");
-  batchModeLabelString:SetFont(STANDARD_TEXT_FONT, 10); -- "OUTLINE"
+  batchModeLabelString:SetFont(STANDARD_TEXT_FONT, 10, ""); -- "OUTLINE"
   batchModeLabelString:SetTextColor(1,1,1,1);
   batchModeLabelString:SetText(L["Hold CTRL to create multiple auras at once"]);
   batchModeLabelString:SetJustifyH("LEFT")
@@ -1787,6 +1768,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
   newView.batchModeLabel = batchModeLabel;
 
   local newViewMakeBatch = CreateFrame("Button", nil, newView.frame, "UIPanelButtonTemplate");
+  newViewMakeBatch:SetFrameLevel(newView.frame:GetFrameLevel() + 1)
   newViewMakeBatch:SetScript("OnClick", function()
     local saveData = CopyTable(newView.data);
     for item in pairs(newView.chosenItemBatch) do
@@ -1796,7 +1778,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
       local subType = newView.chosenItemBatchSubType[item]
       replaceTrigger(newView.data, item, subType);
       replaceCondition(newView.data, item, subType);
-      newView.data.id = WeakAuras.FindUnusedId(item.title);
+      newView.data.id = TemplatePrivate.Private.FindUnusedId(item.title);
       newView.data.load = {};
       if (item.load) then
         newView.data.load = CopyTable(item.load);
@@ -1817,6 +1799,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
   newView.makeBatchButton:Hide();
 
   local newViewBatch = CreateFrame("Button", nil, newView.frame, "UIPanelButtonTemplate");
+  newViewBatch:SetFrameLevel(newView.frame:GetFrameLevel() + 1)
   newViewBatch:SetScript("OnClick", function()
     newView.batchStep = true;
     newView.batchButton:Hide();
@@ -1830,6 +1813,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
   newView.batchButton:Hide();
 
   local newViewBack = CreateFrame("Button", nil, newView.frame, "UIPanelButtonTemplate");
+  newViewBack:SetFrameLevel(newView.frame:GetFrameLevel() + 1)
   newViewBack:SetScript("OnClick", function()
     if (newView.existingAura) then
       if newView.chosenSubType then
@@ -1866,6 +1850,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
   newView.backButton = newViewBack;
 
   local newViewCancel = CreateFrame("Button", nil, newView.frame, "UIPanelButtonTemplate");
+  newViewCancel:SetFrameLevel(newView.frame:GetFrameLevel() + 1)
   newViewCancel:SetScript("OnClick", function() newView:CancelClose() end);
   newViewCancel:SetPoint("BOTTOMRIGHT", -27, -23);
   newViewCancel:SetHeight(20);
@@ -1889,11 +1874,7 @@ function WeakAuras.CreateTemplateView(Private, frame)
       newView.chosenItemBatch = {};
     end
     newView.class = select(2, UnitClass("player"));
-    if WeakAuras.IsRetail() then
-      newView.spec = GetSpecialization() or 1;
-    else
-      newView.spec = 1
-    end
+    newView.spec = 1
     newView.race = select(2, UnitRace('player'));
 
     createButtons();

@@ -1,5 +1,8 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, Private = ...
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class Private
+local Private = select(2, ...)
 
 local SharedMedia = LibStub("LibSharedMedia-3.0");
 local L = WeakAuras.L;
@@ -27,7 +30,7 @@ local default = {
 
   shadowColor = { 0, 0, 0, 1},
   shadowXOffset = 1,
-  shadowYOffset = -1,
+  shadowYOffset = -1
 };
 
 local properties = {
@@ -44,17 +47,45 @@ local properties = {
     softMax = 72,
     step = 1,
     default = 12
-  }
+  },
+  displayText = {
+    display = L["Text"],
+    setter = "ChangeText",
+    type = "string",
+    control = "WeakAurasInputWithIndentation"
+  },
 }
 
-WeakAuras.regionPrototype.AddProperties(properties, default);
+Private.regionPrototype.AddProperties(properties, default);
 
-local function GetProperties(data)
-  return properties;
-end
+--- @class TextRegion : Region
+--- @field displayText string
+--- @field text FontString
+--- @field width number
+--- @field height number
+--- @field color_r number
+--- @field color_g number
+--- @field color_b number
+--- @field color_a number
+--- @field color_anim_r number
+--- @field color_anim_g number
+--- @field color_anim_b number
+--- @field color_anim_a number
+--- @field tooltipFrame Frame
+--- @field ConfigureTextUpdate fun(self: TextRegion)
+--- @field Update fun(self: TextRegion)
+--- @field FrameTick fun(self: TextRegion)
+--- @field ConfigureSubscribers fun(self: TextRegion)
+--- @field Color fun(self: TextRegion, r : number, g: number, a : number)
+--- @field ColorAnim fun(self: TextRegion, r : number, g: number, a : number)
+--- @field GetColor fun(self: TextRegion): number, number, number, number
+--- @field SetTextHeight fun(self: TextRegion, size: number)
+--- @field ChangeText fun(self: TextRegion, msg: string)
+
+local fontObjectCounter = 0
 
 local function create(parent)
-  local region = CreateFrame("FRAME", nil, parent);
+  local region = CreateFrame("Frame", nil, parent);
   region.regionType = "text"
   region:SetMovable(true);
 
@@ -63,25 +94,36 @@ local function create(parent)
   text:SetWordWrap(true);
   text:SetNonSpaceWrap(true);
 
-  region.values = {};
-  region.duration = 0;
-  region.expirationTime = math.huge;
+  local fontObject = CreateFont("WeakAuras-Text-Font" .. fontObjectCounter)
+  fontObjectCounter =  fontObjectCounter + 1
+  region.text:SetFontObject(fontObject)
+  region.fontObject = fontObject
 
-  WeakAuras.regionPrototype.create(region);
+  Private.regionPrototype.create(region);
 
   return region;
 end
 
+--- @type fun(parent: Frame, region: TextRegion, data: AuraData)
 local function modify(parent, region, data)
-  WeakAuras.regionPrototype.modify(parent, region, data);
+  Private.regionPrototype.modify(parent, region, data);
   local text = region.text;
+  local fontObject = region.fontObject
 
   local fontPath = SharedMedia:Fetch("font", data.font);
-  text:SetFont(fontPath, data.fontSize, data.outline);
-  if not text:GetFont() then -- Font invalid, set the font but keep the setting
-    text:SetFont(STANDARD_TEXT_FONT, data.fontSize, data.outline);
+  local fontSize = data.fontSize < 33 and data.fontSize or 33
+  local outline = data.outline == "None" and "" or data.outline
+  text:SetFont(fontPath, fontSize, outline);
+  if not text:GetFont() and fontPath then -- workaround font not loading correctly
+    fontObject:SetFont(fontPath, fontSize, outline)
+    text:SetFontObject(fontObject)
   end
-  text:SetJustifyH(data.justify);
+  if not text:GetFont() then -- Font invalid, set the font but keep the setting
+    text:SetFont(STANDARD_TEXT_FONT, fontSize, outline);
+  end
+
+  fontObject:SetJustifyH(data.justify);
+  text:SetText("")
 
   text:ClearAllPoints();
   text:SetPoint("CENTER", UIParent, "CENTER");
@@ -94,7 +136,8 @@ local function modify(parent, region, data)
   local tooltipType = Private.CanHaveTooltip(data);
   if(tooltipType and data.useTooltip) then
     if not region.tooltipFrame then
-      region.tooltipFrame = CreateFrame("frame", nil, region);
+      region.tooltipFrame = CreateFrame("Frame", nil, region);
+      region.tooltipFrame:SetFrameLevel(region:GetFrameLevel() + 1)
       region.tooltipFrame:SetAllPoints(region);
       region.tooltipFrame:SetScript("OnEnter", function()
         Private.ShowMouseoverTooltip(region, region);
@@ -107,8 +150,12 @@ local function modify(parent, region, data)
   end
 
   text:SetTextHeight(data.fontSize);
-  text:SetShadowColor(unpack(data.shadowColor))
-  text:SetShadowOffset(data.shadowXOffset, data.shadowYOffset)
+  fontObject:SetShadowColor(unpack(data.shadowColor))
+  if data.outline == "OUTLINE|SLUG" then
+    fontObject:SetShadowOffset(0, 0)
+  else
+    fontObject:SetShadowOffset(data.shadowXOffset, data.shadowYOffset)
+  end
 
   text:ClearAllPoints();
   text:SetPoint(data.justify, region, data.justify);
@@ -137,8 +184,11 @@ local function modify(parent, region, data)
       if(region.height ~= height) then
         region.height = height
         region:SetHeight(height)
-        if(data.parent and WeakAuras.regions[data.parent].region.PositionChildren) then
-          WeakAuras.regions[data.parent].region:PositionChildren();
+        if data.parent then
+          Private.EnsureRegion(data.parent)
+          if Private.regions[data.parent].region.PositionChildren then
+            Private.regions[data.parent].region:PositionChildren()
+          end
         end
       end
     end
@@ -151,23 +201,33 @@ local function modify(parent, region, data)
         if text:GetFont() then
           text:SetText(WeakAuras.ReplaceRaidMarkerSymbols(textStr));
         end
-      end
-      local width = text:GetWidth();
-      local height = text:GetStringHeight();
-      if(width ~= region.width or height ~= region.height ) then
-        region.width = width;
-        region.height = height;
-        region:SetWidth(region.width);
-        region:SetHeight(region.height);
-        if(data.parent and WeakAuras.regions[data.parent].region.PositionChildren) then
-          WeakAuras.regions[data.parent].region:PositionChildren();
+        -- If the text changes we need to figure out the text size
+        -- To unset scaling we need to temporarily detach the text from
+        -- the region
+        text:SetParent(UIParent)
+        local width = text:GetWidth();
+        local height = text:GetStringHeight();
+        if(width ~= region.width or height ~= region.height ) then
+          region.width = width
+          region.height = height
+          region:SetWidth(region.width);
+          region:SetHeight(region.height);
+          if(data.parent and Private.regions[data.parent].region.PositionChildren) then
+            Private.regions[data.parent].region:PositionChildren();
+          end
         end
+        text:SetParent(region)
       end
     end
   end
 
-  local UpdateText
-  if Private.ContainsAnyPlaceHolders(data.displayText) then
+  local containsCustomText = false
+  if Private.ContainsCustomPlaceHolder(data.displayText) then
+    containsCustomText = true
+  end
+
+  local formatters, everyFrameFormatters
+  do
     local getter = function(key, default)
       local fullKey = "displayText_format_" .. key
       if (data[fullKey] == nil) then
@@ -175,56 +235,115 @@ local function modify(parent, region, data)
       end
       return data[fullKey]
     end
-    local formatters = Private.CreateFormatters(data.displayText, getter)
-    UpdateText = function()
-      local textStr = data.displayText;
-      textStr = Private.ReplacePlaceHolders(textStr, region, nil, false, formatters);
-      if (textStr == nil or textStr == "") then
-        textStr = " ";
-      end
 
+    local texts = {}
+    tinsert(texts, data.displayText)
+
+    if type(data.conditions) == "table" then
+      for _, condition in ipairs(data.conditions) do
+        if type(condition.changes) == "table" then
+          for _, change in ipairs(condition.changes) do
+            if type(change.property) == "string"
+            and change.property == "displayText"
+            and type(change.value) == "string"
+            and Private.ContainsAnyPlaceHolders(change.value)
+            then
+              if not containsCustomText and Private.ContainsCustomPlaceHolder(change.value) then
+                containsCustomText = true
+              end
+              tinsert(texts, change.value)
+            end
+          end
+        end
+      end
+    end
+
+    formatters, everyFrameFormatters = Private.CreateFormatters(texts, getter, false, data)
+  end
+
+  local customTextFunc = nil
+  if containsCustomText and data.customText and data.customText ~= "" then
+    customTextFunc = WeakAuras.LoadFunction("return "..data.customText, data.id)
+    region.values.customTextUpdateThrottle = data.customTextUpdateThrottle or 0
+  end
+
+  function region:ConfigureTextUpdate()
+    local UpdateText
+    if self.displayText and Private.ContainsAnyPlaceHolders(self.displayText) then
+      UpdateText = function()
+        local textStr = Private.ReplacePlaceHolders(self.displayText, self, nil, false, formatters);
+        if textStr == "" then
+          textStr = " "
+        end
+
+        SetText(textStr)
+      end
+    end
+
+    local Update
+    if customTextFunc and self.displayText and Private.ContainsCustomPlaceHolder(self.displayText) then
+      Update = function(self)
+        if not self.values.customTextUpdated then
+          self.values.custom = Private.RunCustomTextFunc(self, customTextFunc)
+          self.values.lastCustomTextUpdate = GetTime()
+          self.values.customTextUpdated = true
+        end
+        UpdateText()
+        self:UpdateProgress()
+      end
+    else
+      if UpdateText then
+        Update = function()
+          UpdateText()
+          self:UpdateProgress()
+        end
+      else
+        Update = function() self:UpdateProgress() end
+      end
+    end
+
+    local FrameTick
+    if Private.ContainsPlaceHolders(self.displayText, "p")
+      or Private.AnyEveryFrameFormatters(self.displayText, everyFrameFormatters)
+    then
+      FrameTick = UpdateText
+    end
+
+    if customTextFunc and data.customTextUpdate == "update" then
+      if Private.ContainsCustomPlaceHolder(self.displayText) then
+        FrameTick = function()
+          if not self.values.lastCustomTextUpdate
+          or self.values.lastCustomTextUpdate + self.values.customTextUpdateThrottle < GetTime()
+          then
+            self.values.custom = Private.RunCustomTextFunc(self, customTextFunc)
+            self.values.lastCustomTextUpdate = GetTime()
+            self.values.customTextUpdated = true
+          end
+          UpdateText()
+        end
+      end
+    end
+
+    self.Update = Update
+    self.FrameTick = FrameTick
+
+    if not UpdateText then
+      local textStr = self.displayText
+      textStr = textStr:gsub("\\n", "\n");
       SetText(textStr)
     end
   end
 
-  local customTextFunc = nil
-  if(Private.ContainsCustomPlaceHolder(data.displayText) and data.customText) then
-    customTextFunc = WeakAuras.LoadFunction("return "..data.customText, region.id, "custom text")
-  end
-
-  local Update
-  if customTextFunc then
-    if UpdateText then
-      Update = function()
-        region.values.custom = Private.RunCustomTextFunc(region, customTextFunc)
-        UpdateText()
-      end
+  function region:ConfigureSubscribers()
+    if self.FrameTick then
+      self.subRegionEvents:AddSubscriber("FrameTick", self)
+    else
+      self.subRegionEvents:RemoveSubscriber("FrameTick", self)
     end
-  else
-    Update = UpdateText or function() end
-  end
 
-  local TimerTick
-  if Private.ContainsPlaceHolders(data.displayText, "p") then
-    TimerTick = UpdateText
-  end
-
-  local FrameTick
-  if customTextFunc and data.customTextUpdate == "update" then
-    FrameTick = function()
-      region.values.custom = Private.RunCustomTextFunc(region, customTextFunc)
-      UpdateText()
+    if self.Update and self.state then
+      self:Update()
     end
-  end
-
-  region.Update = Update
-  region.FrameTick = FrameTick
-  region.TimerTick = TimerTick
-
-  if not UpdateText then
-    local textStr = data.displayText
-    textStr = textStr:gsub("\\n", "\n");
-    SetText(textStr)
   end
 
   function region:Color(r, g, b, a)
@@ -258,22 +377,36 @@ local function modify(parent, region, data)
 
   function region:SetTextHeight(size)
     local fontPath = SharedMedia:Fetch("font", data.font);
-    region.text:SetFont(fontPath, size, data.outline);
+    region.text:SetFont(fontPath, size < 33 and size or 33, data.outline == "None" and "" or data.outline);
     region.text:SetTextHeight(size)
   end
 
-  WeakAuras.regionPrototype.modifyFinish(parent, region, data);
+  function region:ChangeText(msg)
+    self.displayText = msg
+    self:ConfigureTextUpdate()
+    self:ConfigureSubscribers()
+  end
+
+  region.displayText = data.displayText
+  region:ConfigureTextUpdate()
+  region:ConfigureSubscribers()
+  Private.regionPrototype.modifyFinish(parent, region, data);
 end
 
-WeakAuras.RegisterRegionType("text", create, modify, default, GetProperties);
+local function validate(data)
+  Private.EnforceSubregionExists(data, "subbackground")
+end
+
+Private.RegisterRegionType("text", create, modify, default, properties, validate);
 
 -- Fallback region type
 
 local function fallbackmodify(parent, region, data)
-  WeakAuras.regionPrototype.modify(parent, region, data);
+  Private.regionPrototype.modify(parent, region, data);
   local text = region.text;
+  local fontObject = region.fontObject
 
-  text:SetFont(STANDARD_TEXT_FONT, data.fontSize, data.outline and "OUTLINE" or nil);
+  fontObject:SetFont(STANDARD_TEXT_FONT, data.fontSize, data.outline and "OUTLINE" or "");
   if text:GetFont() then
     text:SetText(WeakAuras.L["Region type %s not supported"]:format(data.regionType));
   end
@@ -286,7 +419,7 @@ local function fallbackmodify(parent, region, data)
 
   region.Update = function() end
 
-  WeakAuras.regionPrototype.modifyFinish(parent, region, data);
+  Private.regionPrototype.modifyFinish(parent, region, data);
 end
 
-WeakAuras.RegisterRegionType("fallback", create, fallbackmodify, default);
+Private.RegisterRegionType("fallback", create, fallbackmodify, default);

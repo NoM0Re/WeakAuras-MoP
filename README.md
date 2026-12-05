@@ -1,8 +1,8 @@
 <div align="center">
 
-# WeakAuras-MoP (5.4.8)
+# WeakAuras WotLK (3.3.5a)
 
-[![Discord](https://img.shields.io/discord/259362419372064778?style=flat&logo=discord&label=Discord)](https://discord.gg/UXSc7nt) [![Wiki](https://img.shields.io/badge/wiki-grey?style=flat&logo=github)](https://github.com/NoM0Re/WeakAuras-MoP/wiki) [![GitHub Issues](https://img.shields.io/github/issues/NoM0Re/WeakAuras-MoP)](https://github.com/NoM0Re/WeakAuras-MoP/issues) [![PayPal](https://img.shields.io/badge/Buy_me_a_coffee-100000?style=flat&logo=PayPal&logoColor=white&labelColor=3b7bbf&color=grey)](https://streamelements.com/noom0re/tip)
+[![Discord](https://img.shields.io/discord/259362419372064778?style=flat&logo=discord&label=Discord)](https://discord.gg/UXSc7nt) [![Wiki](https://img.shields.io/badge/wiki-grey?style=flat&logo=github)](https://github.com/NoM0Re/WeakAuras-WotLK/wiki) [![GitHub Issues](https://img.shields.io/github/issues/NoM0Re/WeakAuras-WotLK)](https://github.com/NoM0Re/WeakAuras-WotLK/issues) [![PayPal](https://img.shields.io/badge/Buy_me_a_coffee-100000?style=flat&logo=PayPal&logoColor=white&labelColor=3b7bbf&color=grey)](https://streamelements.com/nom0ree/tip)
 
 ![Logo](https://i.imgur.com/wwbxeCG.jpeg)
 </div>
@@ -25,27 +25,44 @@ WeakAuras is a powerful and flexible framework that allows the display of highly
 
 To open the options window, type `/wa` or `/weakauras` into your chat and hit enter or use the minimap icon.
 
+## Install
+
+1. [Download the latest release package](https://github.com/NoM0Re/WeakAuras-WotLK/releases/latest/download/WeakAuras2.zip).
+2. Open the archive and extract all addon folders to `Interface\AddOns`.
+
+## Client Extensions
+
+* [Large Address Aware](https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Large-Address-Aware): Enables the WoW client to use up to 4GB of RAM instead of the default 2GB, improving stability and performance on modern systems. This patch is highly recommended for WotLK 3.3.5a users.
+* [Awesome WotLK](https://github.com/NoM0Re/WeakAuras-WotLK/wiki/awesome_wotlk): Adds modern retail-style nameplate search functions, unit tracking, and events. Additionally adds the modern Text-to-Speech functions to the client. This adds a lot of additional functionality to WeakAuras, that are not enabled without it.
+
 ## Extensions
 
-* [WeakAuras Companion](https://weakauras.wtf): This application adds the missing link between Wago.io and the World of Warcraft addon, enabling you to update your auras in a convenient fashion. (Folder Structure: `World of Warcraft/_retail_/Wow.exe` and backup WTF)
+* [WeakAuras Companion](https://weakauras.wtf): This application adds the missing link between Wago.io and the World of Warcraft addon, enabling you to update your auras in a convenient fashion. Read about how to use it [here](https://github.com/NoM0Re/WeakAuras-WotLK/wiki/WeakAuras-Companion).
 * [WeakAuras_StopMotion](https://www.curseforge.com/wow/addons/weakauras-stop-motion): This addon adds a new region type to WeakAuras that allows for stop motion animations. Stop Motion textures contain each frame of the animation as a separate image. The addon ships with a number of animations and it supports custom textures.
-* [SharedMedia](https://github.com/bkader/SharedMedia) for more bar textures.
-* [SharedMediaAdditionalFonts](https://drive.google.com/file/d/1xDCpDpStRbXdSBKYOeZHpYBt_dRDqb3g/view?usp=sharing) for more fonts.
-* [ColorPickerPlus](https://drive.google.com/file/d/1ymNYizWp2TxIS1a6hLg7bT9YoJ3E-8Na/view?usp=sharing) for a better version of the WoW color picker that includes class color templates and a copy and paste function.
+- [bKader Shared Media](https://github.com/bkader/SharedMedia): For more bar, textures, fonts, sounds, with alot custom stuff added (popular version).
+- [SharedMedia](https://github.com/NoM0Re/SharedMedia): For more bar textures, fonts (retail version).
+- [SharedMediaAdditionalFonts](https://github.com/NoM0Re/SharedMediaAdditionalFonts): For more fonts.
+- [MerfinPlus](https://drive.google.com/file/d/1xDCpDpStRbXdSBKYOeZHpYBt_dRDqb3g/view?usp=sharing): Adds predefined tts, sounds, statusbar, fonts and more.
+* [ColorPickerAdvanced](https://drive.google.com/file/d/1ymNYizWp2TxIS1a6hLg7bT9YoJ3E-8Na/view?usp=sharing): For a better version of the WoW color picker that includes class color templates and a copy and paste function.
 
 ## Documentation
 
-For in-depth documentation, see the [wiki](https://github.com/NoM0Re/WeakAuras-MoP/wiki) page.
+For in-depth documentation, see the [wiki](https://github.com/NoM0Re/WeakAuras-WotLK/wiki) page.
 
 ## Examples
 
-For some examples of what WeakAuras can do, take a look at [wago.io](https://wago.io/search/imports/wow/all?q=5.4.8) or [Stormforge](https://wa.stormforge.gg/) where tons of people upload their creations and even feature complete interfaces utilizing WeakAuras!
+For some examples of what WeakAuras can do, take a look at [wago.io](https://wago.io/search/imports/wow/all?q=3.3.5) where tons of people upload their creations and even feature complete interfaces utilizing WeakAuras!
 
 ## Problems
 
-* Please see the [wiki](https://github.com/NoM0Re/WeakAuras-MoP/wiki) page.
-* If you've discovered something that's clearly wrong, or if you get an error, please create a [ticket](https://github.com/NoM0Re/WeakAuras-MoP/issues).
+* Please see the [wiki](https://github.com/NoM0Re/WeakAuras-WotLK/wiki) page.
+* If you've discovered something that's clearly wrong, or if you get an error, please create a [ticket](https://github.com/NoM0Re/WeakAuras-WotLK/issues).
 * You're a programmer yourself and want to contribute? Check out our [contributing guidelines](CONTRIBUTING.md) to get started!
 * Feel free to join our [Discord Community](https://discord.gg/UXSc7nt) to talk, get help and discuss everything WeakAuras!
 
+## Official Repository and License
+
+This is the official WeakAuras WotLK 3.3.5a port maintained at [NoM0Re/WeakAuras-WotLK](https://github.com/NoM0Re/WeakAuras-WotLK).
+WeakAuras WotLK is derived from WeakAuras2 and is distributed under the GNU General Public License version 2, as included in [LICENSE](LICENSE). Forks, copies, modified versions, and redistributions are permitted under the GPL, but redistributors must preserve the applicable copyright and license notices, keep source code available as required by the GPL, and clearly mark modified versions so they are not confused with the official release from this repository.
+Additional attribution and redistribution notes are available in [NOTICE](NOTICE).
 

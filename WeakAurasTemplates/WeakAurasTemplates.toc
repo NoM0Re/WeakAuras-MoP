@@ -1,9 +1,13 @@
-## Interface: 50400
+## Interface: 30300
 ## Title: WeakAuras Templates
 ## Author: The WeakAuras Team
-## Version: 3.5.0
+## Version: 5.22.1
+## IconTexture: Interface\AddOns\WeakAuras\Media\Textures\icon.blp
 ## Notes: Templates for WeakAuras
+## Notes-esES: Plantillas para WeakAuras
+## Notes-esMX: Plantillas para WeakAuras
 ## X-Category: Interface Enhancements
+## X-Part-Of: WeakAuras
 ## Globe-Main: WeakAuras
 ## DefaultState: Enabled
 ## LoadOnDemand: 1
@@ -12,6 +16,6 @@
 locales.xml
 
 TriggerTemplates.lua
-TriggerTemplatesData.lua
+TriggerTemplatesDataWrath.lua
 
 AceGUI-Widgets\AceGUIContainer-WeakAurasTemplateGroup.lua

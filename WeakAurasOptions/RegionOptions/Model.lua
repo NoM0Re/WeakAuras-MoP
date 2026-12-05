@@ -1,7 +1,12 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, OptionsPrivate = ...
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class OptionsPrivate
+local OptionsPrivate = select(2, ...)
 
 local L = WeakAuras.L;
+
+local compatibilityNote = L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]
 
 local function createOptions(id, data)
   local options = {
@@ -14,9 +19,20 @@ local function createOptions(id, data)
       order = 0.5,
       hidden = function() return data.modelDisplayInfo and WeakAuras.BuildInfo > 80100 end
     },
-    -- Option for modelIsDisplayInfo added below
-
-    -- Option for path/id added below
+    modelDisplayInfo = {
+      type = "toggle",
+      width = WeakAuras.normalWidth,
+      name = OptionsPrivate.SetOptionTextDisabled(L["Use Display Info Id"]),
+      desc = compatibilityNote,
+      order = 0.6,
+      hidden = function() return data.modelIsUnit end
+    },
+    model_fileId = {
+      type = "input",
+      width = WeakAuras.doubleWidth - 0.15,
+      name = L["Model"],
+      order = 1
+    },
     chooseModel = {
       type = "execute",
       width = 0.15,
@@ -25,7 +41,7 @@ local function createOptions(id, data)
       func = function()
         OptionsPrivate.OpenModelPicker(data, {});
       end,
-      disabled = function() return data.modelIsUnit end,
+      disabled = function() return data.modelIsUnit or (WeakAuras.BuildInfo > 80100 and data.modelDisplayInfo) end,
       imageWidth = 24,
       imageHeight = 24,
       control = "WeakAurasIcon",
@@ -39,10 +55,11 @@ local function createOptions(id, data)
     },
     sequence = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["Animation Sequence"],
       min = 0,
-      max = 150,
+      softMax = 1499,
       step = 1,
       bigStep = 1,
       order = 6,
@@ -50,19 +67,22 @@ local function createOptions(id, data)
     },
     api = {
       type = "toggle",
-      name = L["Use SetTransform"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Use SetTransform"]),
+      desc = compatibilityNote,
       order = 7,
-      width = WeakAuras.normalWidth
+      width = WeakAuras.normalWidth,
     },
     portraitZoom = {
       type = "toggle",
       width = WeakAuras.normalWidth,
-      name = L["Portrait Zoom"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Portrait Zoom"]),
+      desc = compatibilityNote,
       order = 8,
     },
     -- old settings
     model_z = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["Z Offset"],
       softMin = -20,
@@ -74,6 +94,7 @@ local function createOptions(id, data)
     },
     model_x = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["X Offset"],
       softMin = -20,
@@ -85,6 +106,7 @@ local function createOptions(id, data)
     },
     model_y = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["Y Offset"],
       softMin = -20,
@@ -96,6 +118,7 @@ local function createOptions(id, data)
     },
     rotation = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
       name = L["Rotation"],
       min = 0,
@@ -108,8 +131,10 @@ local function createOptions(id, data)
     -- New Settings
     model_st_tx = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["X Offset"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["X Offset"]),
+      desc = compatibilityNote,
       softMin = -1000,
       softMax = 1000,
       step = 1,
@@ -119,8 +144,10 @@ local function createOptions(id, data)
     },
     model_st_ty = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["Y Offset"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Y Offset"]),
+      desc = compatibilityNote,
       softMin = -1000,
       softMax = 1000,
       step = 1,
@@ -130,8 +157,10 @@ local function createOptions(id, data)
     },
     model_st_tz = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["Z Offset"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Z Offset"]),
+      desc = compatibilityNote,
       softMin = -1000,
       softMax = 1000,
       step = 1,
@@ -141,8 +170,10 @@ local function createOptions(id, data)
     },
     model_st_rx = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["X Rotation"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["X Rotation"]),
+      desc = compatibilityNote,
       min = 0,
       max = 360,
       step = 1,
@@ -152,8 +183,10 @@ local function createOptions(id, data)
     },
     model_st_ry = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["Y Rotation"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Y Rotation"]),
+      desc = compatibilityNote,
       min = 0,
       max = 360,
       step = 1,
@@ -163,8 +196,10 @@ local function createOptions(id, data)
     },
     model_st_rz = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["Z Rotation"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Z Rotation"]),
+      desc = compatibilityNote,
       min = 0,
       max = 360,
       step = 1,
@@ -174,8 +209,10 @@ local function createOptions(id, data)
     },
     model_st_us = {
       type = "range",
+      control = "WeakAurasSpinBox",
       width = WeakAuras.normalWidth,
-      name = L["Scale"],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Scale"]),
+      desc = compatibilityNote,
       min = 5,
       max = 1000,
       step = 0.1,
@@ -183,35 +220,23 @@ local function createOptions(id, data)
       order = 26,
       hidden = function() return not data.api end
     },
+    alpha = {
+      type = "range",
+      control = "WeakAurasSpinBox",
+      width = WeakAuras.normalWidth,
+      name = L["Alpha"],
+      order = 50,
+      min = 0,
+      max = 1,
+      bigStep = 0.01,
+      isPercent = true
+    },
     endHeader = {
       type = "header",
       order = 100,
       name = "",
     },
   };
-
-  if WeakAuras.BuildInfo > 80100 then
-    options.modelDisplayInfo = {
-      type = "toggle",
-      width = WeakAuras.normalWidth,
-      name = L["Use Display Info Id"],
-      order = 0.6,
-      hidden = function() return data.modelIsUnit end
-    }
-    options.model_fileId = {
-      type = "input",
-      width = WeakAuras.doubleWidth - 0.15,
-      name = L["Model"],
-      order = 1
-    }
-  else
-    options.model_path = {
-      type = "input",
-      width = WeakAuras.doubleWidth - 0.15,
-      name = L["Model"],
-      order = 1
-    }
-  end
 
   for k, v in pairs(OptionsPrivate.commonOptions.BorderOptions(id, data, nil, nil, 70)) do
     options[k] = v
@@ -224,7 +249,8 @@ local function createOptions(id, data)
 end
 
 local function createThumbnail()
-  local borderframe = CreateFrame("FRAME", nil, UIParent);
+    ---@class frame
+  local borderframe = CreateFrame("Frame", nil, UIParent);
   borderframe:SetWidth(32);
   borderframe:SetHeight(32);
 
@@ -233,7 +259,9 @@ local function createThumbnail()
   border:SetTexture("Interface\\BUTTONS\\UI-Quickslot2.blp");
   border:SetTexCoord(0.2, 0.8, 0.2, 0.8);
 
+  ---@class Model
   local model = CreateFrame("PlayerModel", nil, borderframe);
+  model:SetFrameLevel(borderframe:GetFrameLevel() + 1)
   borderframe.model = model;
   model:SetFrameStrata("FULLSCREEN");
 
@@ -242,47 +270,44 @@ end
 
 local function modifyThumbnail(parent, region, data)
   region:SetParent(parent)
+  region:SetFrameLevel(parent:GetFrameLevel() + 1)
 
   local model = region.model
-
+  region:SetScript("OnUpdate", function()
+    local optionsFrame = OptionsPrivate.Private.OptionsFrame();
+    if optionsFrame then
+      model:SetParent(optionsFrame)
+      model:SetFrameLevel(optionsFrame:GetFrameLevel() + 1)
+      region:SetScript("OnUpdate", nil)
+    end
+  end);
   model:SetAllPoints(region);
   model:SetFrameStrata(region:GetParent():GetFrameStrata());
   model:SetWidth(region:GetWidth() - 2);
   model:SetHeight(region:GetHeight() - 2);
   model:SetPoint("center", region, "center");
-  WeakAuras.SetModel(model, data.model_path, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+  WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
   model:SetScript("OnShow", function()
-    WeakAuras.SetModel(model, data.model_path, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-    model:SetPortraitZoom(data.portraitZoom and 1 or 0)
-    if (data.api) then
-      model:SetTransform(data.model_st_tx / 1000, data.model_st_ty / 1000, data.model_st_tz / 1000,
-        rad(data.model_st_rx), rad(data.model_st_ry), rad(data.model_st_rz),
-        data.model_st_us / 1000);
-    else
-      -- model:ClearTransform();
-      model:SetPosition(data.model_z, data.model_x, data.model_y);
-      model:SetFacing(rad(data.rotation));
-    end
-  end);
-
-  if (data.api) then
-    model:SetTransform(data.model_st_tx / 1000, data.model_st_ty / 1000, data.model_st_tz / 1000,
-      rad(data.model_st_rx), rad(data.model_st_ry), rad(data.model_st_rz),
-      data.model_st_us / 1000);
-  else
-    model:SetPosition(data.model_z, data.model_x, data.model_y);
+    WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+    -- model:SetPortraitZoom(data.portraitZoom and 1 or 0)
+    -- model:ClearTransform();
+    model:SetPosition(data.model_x, data.model_y, data.model_z);
     model:SetFacing(rad(data.rotation));
-  end
+  end);
+  region:SetScript("OnShow", function() model:Show() end);
+  region:SetScript("OnHide", function() model:Hide() end);
+
+  model:SetPosition(data.model_x, data.model_y, data.model_z);
+  model:SetFacing(rad(data.rotation));
 end
 
 local function createIcon()
   local data = {
-    model_path = "Creature/Arthaslichking/arthaslichking.m2",
-    model_fileId = "122968", -- Creature/Arthaslichking/arthaslichking.m2
+    model_fileId = "Creature/Arthaslichking/arthaslichking.m2", -- "122968"
     modelIsUnit = false,
-    model_x = 0,
+    model_x = 0.35,
     model_y = 0,
-    model_z = 0.35,
+    model_z = 0,
     sequence = 1,
     advance = false,
     rotation = 0,
@@ -291,8 +316,8 @@ local function createIcon()
     width = 40
   };
 
-  local thumbnail = createThumbnail(UIParent);
-  modifyThumbnail(UIParent, thumbnail, data, nil, 50);
+  local thumbnail = createThumbnail();
+  modifyThumbnail(UIParent, thumbnail, data);
 
   return thumbnail;
 end
@@ -305,110 +330,104 @@ local templates = {
   }
 }
 
-if WeakAuras.IsRetail() then
-  tinsert(templates, {
-    title = L["Fire Orb"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      model_path = "spells/6fx_smallfire.m2",
-      model_fileId = "937416", -- spells/6fx_smallfire.m2
-      model_x = 0,
-      model_y = -0.5,
-      model_z = -1.5
-    },
-  })
-  tinsert(templates, {
-    title = L["Blue Sparkle Orb"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_druid_halfmoon_missile.m2",
-      model_fileId = "1322288", -- spells/7fx_druid_halfmoon_missile.m2
-      model_x = 0,
-      model_y = 0.7,
-      model_z = 1.5
-    },
-  })
-  tinsert(templates, {
-    title = L["Arcane Orb"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/proc_arcane_impact_low.m2",
-      model_fileId = "1042743", -- spells/proc_arcane_impact_low.m2
-      model_x = 0,
-      model_y = 0.8,
-      model_z = 2
-    },
-  })
-  tinsert(templates, {
-    title = L["Orange Rune"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_godking_orangerune_state.m2",
-      model_fileId = "1307356", -- spells/7fx_godking_orangerune_state.m2
-    },
-  })
-  tinsert(templates, {
-    title = L["Blue Rune"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_godking_bluerune_state.m2",
-      model_fileId = "1307354", -- spells/7fx_godking_bluerune_state.m2
-    }
-  })
-  tinsert(templates, {
-    title = L["Yellow Rune"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_godking_yellowrune_state.m2",
-      model_fileId = "1307358", -- spells/7fx_godking_yellowrune_state.m2
-    }
-  })
-  tinsert(templates, {
-    title = L["Purple Rune"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_godking_purplerune_state.m2",
-      model_fileId = "1307355", -- spells/7fx_godking_purplerune_state.m2
-    }
-  })
-  tinsert(templates, {
-    title = L["Green Rune"],
-    description = "",
-    data = {
-      width = 100,
-      height = 100,
-      advance = true,
-      sequence = 1,
-      model_path = "spells/7fx_godking_greenrune_state.m2",
-      model_fileId = "1307357", -- spells/7fx_godking_greenrune_state.m2
-    }
-  })
-end
+tinsert(templates, {
+  title = L["Fire Orb"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    model_fileId = "spells/6fx_smallfire.m2",
+    model_x = 0,
+    model_y = -0.5,
+    model_z = -1.5
+  },
+})
+tinsert(templates, {
+  title = L["Blue Sparkle Orb"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_druid_halfmoon_missile.m2",
+    model_x = 0,
+    model_y = 0.7,
+    model_z = 1.5
+  },
+})
+tinsert(templates, {
+  title = L["Arcane Orb"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/proc_arcane_impact_low.m2",
+    model_x = 0,
+    model_y = 0.8,
+    model_z = 2
+  },
+})
+tinsert(templates, {
+  title = L["Orange Rune"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_godking_orangerune_state.m2",
+  },
+})
+tinsert(templates, {
+  title = L["Blue Rune"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_godking_bluerune_state.m2",
+  }
+})
+tinsert(templates, {
+  title = L["Yellow Rune"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_godking_yellowrune_state.m2",
+  }
+})
+tinsert(templates, {
+  title = L["Purple Rune"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_godking_purplerune_state.m2",
+  }
+})
+tinsert(templates, {
+  title = L["Green Rune"],
+  description = "",
+  data = {
+    width = 100,
+    height = 100,
+    advance = true,
+    sequence = 1,
+    model_fileId = "spells/7fx_godking_greenrune_state.m2",
+  }
+})
 
-WeakAuras.RegisterRegionOptions("model", createOptions, createIcon, L["Model"], createThumbnail, modifyThumbnail, L["Shows a 3D model from the game files"], templates);
+OptionsPrivate.registerRegions = OptionsPrivate.registerRegions or {}
+table.insert(OptionsPrivate.registerRegions, function()
+  OptionsPrivate.Private.RegisterRegionOptions("model", createOptions, createIcon, L["Model"], createThumbnail, modifyThumbnail,
+                                  L["Shows a 3D model from the game files"], templates);
+end)

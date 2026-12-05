@@ -1,27 +1,27 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, Private = ...
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class Private
+local Private = select(2, ...)
 
 local SharedMedia = LibStub("LibSharedMedia-3.0");
-local Retail = LibStub("LibRetail")
-
 local L = WeakAuras.L;
 
 -- Default settings
 local default = {
-  model_path = "Creature/Arthaslichking/arthaslichking.m2",
-  model_fileId = "122968", -- Creature/Arthaslichking/arthaslichking.m2
+  model_fileId = "Creature/Arthaslichking/arthaslichking.m2", -- "122968"
   modelIsUnit = false,
   api = false, -- false ==> SetPosition + SetFacing; true ==> SetTransform
   model_x = 0,
   model_y = 0,
   model_z = 0,
   -- SetTransform
-  model_st_tx = 0,
+  model_st_tx = 40,
   model_st_ty = 0,
   model_st_tz = 0,
-  model_st_rx = 270,
+  model_st_rx = 90,
   model_st_ry = 0,
-  model_st_rz = 0,
+  model_st_rz = 90,
   model_st_us = 40,
   width = 200,
   height = 200,
@@ -42,8 +42,10 @@ local default = {
   borderOffset = 5,
   borderInset = 11,
   borderSize = 16,
-  borderBackdrop = "Blizzard Tooltip",
+  borderBackdrop = "Blizzard Tooltip"
 };
+
+Private.regionPrototype.AddAlphaToDefault(default)
 
 local screenWidth, screenHeight = math.ceil(GetScreenWidth() / 20) * 20, math.ceil(GetScreenHeight() / 20) * 20;
 
@@ -68,30 +70,36 @@ local properties = {
   },
 }
 
-WeakAuras.regionPrototype.AddProperties(properties, default);
+Private.regionPrototype.AddProperties(properties, default);
 
 local function GetProperties(data)
   return properties;
 end
 
 local regionFunctions = {
-  Update = function() end
+  Update = function() end,
+  SetAlpha = function(self, alpha)
+    self.alpha = alpha
+    if self.model then
+      self.model:SetAlpha(alpha)
+    end
+  end
 }
 
 -- Called when first creating a new region/display
 local function create(parent)
   -- Main region
-  local region = CreateFrame("FRAME", nil, UIParent);
+  local region = CreateFrame("Frame", nil, UIParent);
   region.regionType = "model"
   region:SetMovable(true);
   region:SetResizable(true);
   region:SetMinResize(1, 1);
 
   -- Border region
-  local border = CreateFrame("frame", nil, region, BackdropTemplateMixin and "BackdropTemplate");
+  local border = CreateFrame("Frame", nil, region);
   region.border = border;
 
-  WeakAuras.regionPrototype.create(region);
+  Private.regionPrototype.create(region);
 
   for k, v in pairs (regionFunctions) do
     region[k] = v
@@ -102,16 +110,14 @@ local function create(parent)
 end
 
 local function CreateModel()
-  return CreateFrame("PlayerModel", nil, UIParent)
+  local frame = CreateFrame("PlayerModel", nil, UIParent)
+  return frame
 end
 
 -- Keep the two model apis separate
-local poolOldApi = Retail.CreateObjectPool(CreateModel)
-local poolNewApi = Retail.CreateObjectPool(CreateModel)
+local pool = CreateObjectPool(CreateModel)
 
 local function ConfigureModel(region, model, data)
-  model.api = data.api
-
   model:ClearAllPoints()
   model:SetAllPoints(region)
   model:SetParent(region)
@@ -119,32 +125,44 @@ local function ConfigureModel(region, model, data)
   model:Show()
 
   -- Adjust model
-  WeakAuras.SetModel(model, data.model_path, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-  model:SetPortraitZoom(data.portraitZoom and 1 or 0);
+  WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+  -- model:SetPortraitZoom(data.portraitZoom and 1 or 0);
   -- model:ClearTransform()
-  if (data.api) then
-    model:MakeCurrentCameraCustom()
-    model:SetTransform(data.model_st_tx / 1000, data.model_st_ty / 1000, data.model_st_tz / 1000,
-      rad(data.model_st_rx), rad(data.model_st_ry), rad(region.rotation), data.model_st_us / 1000);
-  else
-    model:SetPosition(data.model_z, data.model_x, data.model_y);
+  model:SetPosition(data.model_x, data.model_y, data.model_z);
+  model:SetFacing(rad(region.rotation));
+
+  model:SetScript("OnShow", function()
+    WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+    -- model:ClearTransform()
+    model:SetPosition(data.model_x, data.model_y, data.model_z);
     model:SetFacing(rad(region.rotation));
-  end
+  end)
 
   if data.modelIsUnit then
     model:RegisterEvent("UNIT_MODEL_CHANGED");
 
-    local unit = data.model_path
+    local unit = data.model_fileId
 
     if (unit == "target") then
       model:RegisterEvent("PLAYER_TARGET_CHANGED");
-    elseif not WeakAuras.IsClassic() and unit == "focus" then
+    elseif (unit == "focus") then
       model:RegisterEvent("PLAYER_FOCUS_CHANGED");
     end
     model:SetScript("OnEvent", function(self, event, unitId)
       Private.StartProfileSystem("model");
       if (event ~= "UNIT_MODEL_CHANGED" or UnitIsUnit(unitId, unit)) then
-        WeakAuras.SetModel(model, data.model_path, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+        WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
+        if data.advance then
+          local elapsed = 0;
+          model:SetScript("OnUpdate", function(self, elaps)
+            Private.StartProfileSystem("model");
+            elapsed = elapsed + (elaps * 1000);
+            model:SetSequenceTime(data.sequence, elapsed);
+            Private.StopProfileSystem("model");
+          end)
+        else
+          model:SetScript("OnUpdate", nil)
+        end
       end
       Private.StopProfileSystem("model");
     end
@@ -152,14 +170,12 @@ local function ConfigureModel(region, model, data)
   else
     model:UnregisterEvent("UNIT_MODEL_CHANGED");
     model:UnregisterEvent("PLAYER_TARGET_CHANGED");
-    if not WeakAuras.IsClassic() then
-      model:UnregisterEvent("PLAYER_FOCUS_CHANGED");
-    end
+    model:UnregisterEvent("PLAYER_FOCUS_CHANGED");
     model:SetScript("OnEvent", nil);
   end
 
   -- Enable model animation
-  if(data.advance) then
+  if data.advance then
     local elapsed = 0;
     model:SetScript("OnUpdate", function(self, elaps)
       Private.StartProfileSystem("model");
@@ -173,28 +189,25 @@ local function ConfigureModel(region, model, data)
 end
 
 local function AcquireModel(region, data)
-  local pool = data.api and poolNewApi or poolOldApi
   local model = pool:Acquire()
   ConfigureModel(region, model, data)
   return model
 end
 
 local function ReleaseModel(model)
+  model:SetAlpha(1)
   -- model:SetKeepModelOnHide(false)
   model:Hide()
   model:UnregisterEvent("UNIT_MODEL_CHANGED");
   model:UnregisterEvent("PLAYER_TARGET_CHANGED");
-  if not WeakAuras.IsClassic() then
-    model:UnregisterEvent("PLAYER_FOCUS_CHANGED");
-  end
+  model:UnregisterEvent("PLAYER_FOCUS_CHANGED");
   model:SetScript("OnEvent", nil);
-  local pool = model.api and poolNewApi or poolOldApi
   pool:Release(model)
 end
 
 -- Modify a given region/display
 local function modify(parent, region, data)
-  WeakAuras.regionPrototype.modify(parent, region, data);
+  Private.regionPrototype.modify(parent, region, data);
   -- Localize
   local border = region.border;
 
@@ -219,9 +232,9 @@ local function modify(parent, region, data)
       bgFile = SharedMedia:Fetch("background", data.borderBackdrop),
       insets = {
         left     = data.borderInset,
-        right     = data.borderInset,
-        top     = data.borderInset,
-        bottom     = data.borderInset,
+        right    = data.borderInset,
+        top      = data.borderInset,
+        bottom   = data.borderInset,
       },
     });
     border:SetBackdropBorderColor(data.borderColor[1], data.borderColor[2], data.borderColor[3], data.borderColor[4]);
@@ -262,28 +275,29 @@ local function modify(parent, region, data)
     region:Scale(region.scalex, region.scaley);
   end
 
-  -- Roate model
-  function region:Rotate(degrees)
-    region.rotation = degrees;
+  -- Rotate model
+  function region:SetAnimRotation(degrees)
+    region.animRotation = degrees
+    region:UpdateEffectiveRotation()
+  end
+
+  function region:SetRotation(degrees)
+    region.rotation = degrees
+    region:UpdateEffectiveRotation()
+  end
+
+  function region:UpdateEffectiveRotation()
+    region.effectiveRotation = region.animRotation or region.rotation
     if region.model then
-      if (data.api) then
-        region.model:SetTransform(data.model_st_tx / 1000, data.model_st_ty / 1000, data.model_st_tz / 1000,
-          rad(data.model_st_rx), rad(data.model_st_ry), rad(degrees), data.model_st_us / 1000);
-      else
-        region.model:SetFacing(rad(region.rotation));
-      end
+      region.model:SetFacing(rad(region.effectiveRotation))
     end
   end
 
-  if (data.api) then
-    region:Rotate(data.model_st_rz);
-  else
-    region:Rotate(data.rotation);
-  end
+  region:SetRotation(data.rotation)
 
   -- Get model rotation
-  function region:GetRotation()
-    return region.rotation;
+  function region:GetBaseRotation()
+    return region.rotation
   end
 
   function region:PreShow()
@@ -291,6 +305,9 @@ local function modify(parent, region, data)
       region.model = AcquireModel(self, data)
     else
       ConfigureModel(region, region.model, data)
+    end
+    if type(data.alpha) == "number" then
+      region:SetAlpha(data.alpha)
     end
   end
 
@@ -301,16 +318,16 @@ local function modify(parent, region, data)
     end
   end
 
-  WeakAuras.regionPrototype.modifyFinish(parent, region, data);
+  Private.regionPrototype.modifyFinish(parent, region, data);
 end
 
 -- Work around for movies and world map hiding all models
 do
   function Private.PreShowModels(self, event)
     Private.StartProfileSystem("model");
-    for id, data in pairs(WeakAuras.regions) do
+    for id, data in pairs(Private.regions) do
       Private.StartProfileAura(id);
-      if data.region.toShow then
+      if data.region and data.region.toShow then
         if (data.regionType == "model") then
           data.region:PreShow();
         end
@@ -322,8 +339,11 @@ do
     end
     Private.StopProfileSystem("model");
   end
- end
+end
 
+local function validate(data)
+  Private.EnforceSubregionExists(data, "subbackground")
+end
 
 -- Register new region type with WeakAuras
-WeakAuras.RegisterRegionType("model", create, modify, default, GetProperties);
+Private.RegisterRegionType("model", create, modify, default, GetProperties, validate);

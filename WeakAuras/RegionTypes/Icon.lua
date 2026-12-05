@@ -1,9 +1,14 @@
-if not WeakAuras.IsCorrectVersion() then return end
-local AddonName, Private = ...
+if not WeakAuras.IsLibsOK() then return end
+---@type string
+local AddonName = ...
+---@class Private
+local Private = select(2, ...)
 
-local SharedMedia = LibStub("LibSharedMedia-3.0");
 local L = WeakAuras.L
 local MSQ = LibStub("Masque", true);
+if MSQ then
+  MSQ:AddType("WA_Aura", {"Icon", "Cooldown"})
+end
 
 -- WoW API
 local _G = _G
@@ -12,6 +17,9 @@ local default = {
   icon = true,
   desaturate = false,
   iconSource = -1,
+  progressSource = {-1, "" },
+  adjustedMax = "",
+  adjustedMin = "",
   inverse = false,
   width = 64,
   height = 64,
@@ -24,14 +32,15 @@ local default = {
   zoom = 0,
   keepAspectRatio = false,
   frameStrata = 1,
-  cooldown = false,
+  cooldown = true,
   cooldownTextDisabled = false,
-  -- cooldownSwipe = true,
-  -- cooldownEdge = false,
-  subRegions = {}
+  cooldownSwipe = true,
+  cooldownEdge = false,
+  useCooldownModRate = true
 };
 
-WeakAuras.regionPrototype.AddAlphaToDefault(default);
+Private.regionPrototype.AddProgressSourceToDefault(default)
+Private.regionPrototype.AddAlphaToDefault(default);
 
 local screenWidth, screenHeight = math.ceil(GetScreenWidth() / 20) * 20, math.ceil(GetScreenHeight() / 20) * 20;
 
@@ -69,16 +78,11 @@ local properties = {
     setter = "SetInverse",
     type = "bool"
   },
-  -- cooldownSwipe = {
-  --   display = { L["Cooldown"], L["Swipe"], true},
-  --   setter = "SetCooldownSwipe",
-  --   type = "bool",
-  -- },
-  -- cooldownEdge = {
-  --   display = { L["Cooldown"], L["Edge"]},
-  --   setter = "SetCooldownEdge",
-  --   type = "bool",
-  -- },
+  cooldownEdge = {
+    display = { L["Cooldown"], L["Edge"]},
+    setter = "SetCooldownEdge",
+    type = "bool",
+  },
   zoom = {
     display = L["Zoom"],
     setter = "SetZoom",
@@ -96,54 +100,68 @@ local properties = {
     values = {}
   },
   displayIcon = {
-    display = {L["Icon"], L["Fallback"]},
+    display = {L["Icon"], L["Manual"]},
     setter = "SetIcon",
     type = "icon",
   }
 };
 
-WeakAuras.regionPrototype.AddProperties(properties, default);
+Private.regionPrototype.AddProperties(properties, default);
 
 local function GetProperties(data)
   local result = CopyTable(properties)
   result.iconSource.values = Private.IconSources(data)
+  result.progressSource.values = Private.GetProgressSourcesForUi(data)
   return result
 end
 
-local function GetTexCoord(region, texWidth, aspectRatio)
+local function GetTexCoord(region, texWidth, aspectRatio, xOffset, yOffset)
   region.currentCoord = region.currentCoord or {}
   local usesMasque = false
   if region.MSQGroup then
     local db = region.MSQGroup.db
     if db and not db.Disabled then
       usesMasque = true
-      region.currentCoord[1], region.currentCoord[2], region.currentCoord[3], region.currentCoord[4], region.currentCoord[5], region.currentCoord[6], region.currentCoord[7], region.currentCoord[8] = region.icon:GetTexCoord()
+      region.currentCoord[1], region.currentCoord[2], region.currentCoord[3], region.currentCoord[4],
+        region.currentCoord[5], region.currentCoord[6], region.currentCoord[7], region.currentCoord[8]
+        = region.icon:GetTexCoord()
     end
   end
   if (not usesMasque) then
-    region.currentCoord[1], region.currentCoord[2], region.currentCoord[3], region.currentCoord[4], region.currentCoord[5], region.currentCoord[6], region.currentCoord[7], region.currentCoord[8] = 0, 0, 0, 1, 1, 0, 1, 1;
+    region.currentCoord[1], region.currentCoord[2], region.currentCoord[3], region.currentCoord[4],
+      region.currentCoord[5], region.currentCoord[6], region.currentCoord[7], region.currentCoord[8]
+      = 0, 0, 0, 1, 1, 0, 1, 1;
   end
 
   local xRatio = aspectRatio < 1 and aspectRatio or 1;
   local yRatio = aspectRatio > 1 and 1 / aspectRatio or 1;
   for i, coord in ipairs(region.currentCoord) do
-    local aspectRatio = (i % 2 == 1) and xRatio or yRatio;
-    region.currentCoord[i] = (coord - 0.5) * texWidth * aspectRatio + 0.5;
+    if(i % 2 == 1) then
+      region.currentCoord[i] = (coord - 0.5) * texWidth * xRatio + 0.5 - xOffset;
+    else
+      region.currentCoord[i] = (coord - 0.5) * texWidth * yRatio + 0.5 - yOffset;
+    end
   end
 
   return unpack(region.currentCoord)
 end
 
-local function AnchorSubRegion(self, subRegion, anchorType, selfPoint, anchorPoint, anchorXOffset, anchorYOffset)
+local function AnchorSubRegion(self, subRegion, anchorType, anchorPoint, selfPoint, anchorXOffset, anchorYOffset)
+  if type(anchorPoint) == "string" and anchorPoint:sub(1, 4) == "sub." then
+    Private.regionPrototype.AnchorSubRegion(self, subRegion, anchorType, anchorPoint, selfPoint, anchorXOffset, anchorYOffset)
+    return
+  end
+
   if anchorType == "area" then
-    WeakAuras.regionPrototype.AnchorSubRegion(selfPoint == "region" and self or self.icon, subRegion, anchorType, selfPoint, anchorPoint, anchorXOffset, anchorYOffset)
+    Private.regionPrototype.AnchorSubRegion(selfPoint == "region" and self or self.icon,
+                    subRegion, anchorType, anchorPoint, selfPoint, anchorXOffset, anchorYOffset)
   else
     subRegion:ClearAllPoints()
     anchorPoint = anchorPoint or "CENTER"
     local anchorRegion = self.icon
     if anchorPoint:sub(1, 6) == "INNER_" then
       if not self.inner then
-        self.inner = CreateFrame("FRAME", nil, self)
+        self.inner = CreateFrame("Frame", nil, self)
         self.inner:SetPoint("CENTER")
         self.UpdateInnerOuterSize()
       end
@@ -151,7 +169,7 @@ local function AnchorSubRegion(self, subRegion, anchorType, selfPoint, anchorPoi
       anchorPoint = anchorPoint:sub(7)
     elseif anchorPoint:sub(1, 6) == "OUTER_" then
       if not self.outer then
-        self.outer = CreateFrame("FRAME", nil, self)
+        self.outer = CreateFrame("Frame", nil, self)
         self.outer:SetPoint("CENTER")
         self.UpdateInnerOuterSize()
       end
@@ -173,10 +191,57 @@ local function AnchorSubRegion(self, subRegion, anchorType, selfPoint, anchorPoi
   end
 end
 
+local function cooldown_onUpdate(self)
+  if self._duration == nil then
+    return
+  end
+
+  local now = GetTime()
+  local start = self._paused and now - self._paused or self._start
+  self:_SetCooldown(math.min(now, start), self._duration)
+  if not self._paused and start <= now then
+    self:SetScript("OnUpdate", nil)
+  end
+end
+
+local function cooldown_pause(self)
+  if not self._paused then
+    self._paused = GetTime() - (self._start or 0)
+    self:SetScript("OnUpdate", cooldown_onUpdate)
+  end
+end
+
+local function cooldown_resume(self)
+  if self._paused then
+    self._start = GetTime() - self._paused
+    self._paused = nil
+    cooldown_onUpdate(self)
+  end
+end
+
+local function cooldown_setCooldown(self, start, duration)
+  if self._start == start and self._duration == duration then
+    return
+  end
+  self._start = start
+  self._duration = duration
+  local now = GetTime()
+  if self._paused then
+    self._paused = now - start
+  end
+  if self._paused or start > now then
+    self:SetScript("OnUpdate", cooldown_onUpdate)
+  else
+    self:SetScript("OnUpdate", nil)
+  end
+  return self:_SetCooldown(math.min(now, start), duration)
+end
+
 local function create(parent, data)
   local font = "GameFontHighlight";
 
-  local region = CreateFrame("FRAME", nil, parent);
+  local region = CreateFrame("Frame", nil, parent);
+  --- @cast region table|Frame
   region.regionType = "icon"
   region:SetMovable(true);
   region:SetResizable(true);
@@ -208,6 +273,7 @@ local function create(parent, data)
   local button
   if MSQ then
     button = CreateFrame("Button", nil, region)
+    --- @cast button table|Button
     button.data = data
     region.button = button;
     button:EnableMouse(false);
@@ -216,6 +282,7 @@ local function create(parent, data)
   end
 
   local icon = region:CreateTexture(nil, "BACKGROUND");
+  Private.FixTextureDesaturation(icon)
   -- icon:SetSnapToPixelGrid(false)
   -- icon:SetTexelSnappingBias(0)
   if MSQ then
@@ -229,7 +296,8 @@ local function create(parent, data)
   icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark");
 
   --This section creates a unique frame id for the cooldown frame so that it can be created with a global reference
-  --The reason is so that WeakAuras cooldown frames can interact properly with OmniCC (i.e., put on its ignore list for timer overlays)
+  --The reason is so that WeakAuras cooldown frames can interact properly with OmniCC
+  -- (i.e., put on its ignore list for timer overlays)
   local id = data.id;
   local frameId = id:lower():gsub(" ", "_");
   if(_G["WeakAurasCooldown"..frameId]) then
@@ -242,15 +310,14 @@ local function create(parent, data)
   end
   region.frameId = frameId;
 
-  local cooldown = CreateFrame("COOLDOWN", "WeakAurasCooldown"..frameId, region, "CooldownFrameTemplate");
+  local cooldown = CreateFrame("Cooldown", "WeakAurasCooldown"..frameId, region, "CooldownFrameTemplate");
   region.cooldown = cooldown;
   cooldown:SetAllPoints(icon);
-  -- cooldown:SetDrawBling(false)
-  -- cooldown.SetDrawSwipeOrg = cooldown.SetDrawSwipe
-  -- cooldown.SetDrawSwipe = function() end
 
-  region.values = {};
-
+  cooldown._SetCooldown = cooldown.SetCooldown;
+  cooldown.SetCooldown = cooldown_setCooldown;
+  cooldown.Pause = cooldown_pause;
+  cooldown.Resume = cooldown_resume;
 
   local SetFrameLevel = region.SetFrameLevel;
 
@@ -262,7 +329,7 @@ local function create(parent, data)
     end
   end
 
-  WeakAuras.regionPrototype.create(region);
+  Private.regionPrototype.create(region);
 
   region.AnchorSubRegion = AnchorSubRegion
 
@@ -274,7 +341,7 @@ local function modify(parent, region, data)
   region.stacks = nil
   region.text2 = nil
 
-  WeakAuras.regionPrototype.modify(parent, region, data);
+  Private.regionPrototype.modify(parent, region, data);
 
   local button, icon, cooldown = region.button, region.icon, region.cooldown;
 
@@ -285,8 +352,9 @@ local function modify(parent, region, data)
     local masqueId = data.id:lower():gsub(" ", "_");
     if region.masqueId ~= masqueId then
       region.masqueId = masqueId
-      region.MSQGroup = MSQ:Group("WeakAuras", region.masqueId);
-      region.MSQGroup:AddButton(button, {Icon = icon, Cooldown = cooldown});
+      region.MSQGroup = MSQ:Group("WeakAuras", region.masqueId, data.uid);
+      region.MSQGroup:SetName(data.id)
+      region.MSQGroup:AddButton(button, {Icon = icon, Cooldown = cooldown}, "WA_Aura", true);
       button.data = data
     end
   end
@@ -324,11 +392,11 @@ local function modify(parent, region, data)
     end
 
     if region.MSQGroup then
-      region.MSQGroup:RemoveButton(button)
-      region.MSQGroup:AddButton(button, {Icon = icon, Cooldown = cooldown}, "WA_Aura", true)
+        region.MSQGroup:ReSkin(button)
     end
 
-    local ulx, uly, llx, lly, urx, ury, lrx, lry = GetTexCoord(region, texWidth, aspectRatio)
+    local ulx, uly, llx, lly, urx, ury, lrx, lry
+      = GetTexCoord(region, texWidth, aspectRatio, region.texXOffset, region.texYOffset and -region.texYOffset)
 
     if(mirror_h) then
       if(mirror_v) then
@@ -351,6 +419,8 @@ local function modify(parent, region, data)
   region.scaley = 1;
   region.keepAspectRatio = data.keepAspectRatio;
   region.zoom = data.zoom;
+  region.texXOffset = data.texXOffset or 0
+  region.texYOffset = data.texYOffset or 0
   region:UpdateSize()
 
   icon:SetDesaturated(data.desaturate);
@@ -358,7 +428,8 @@ local function modify(parent, region, data)
   local tooltipType = Private.CanHaveTooltip(data);
   if(tooltipType and data.useTooltip) then
     if not region.tooltipFrame then
-      region.tooltipFrame = CreateFrame("frame", nil, region);
+      region.tooltipFrame = CreateFrame("Frame", nil, region);
+      region.tooltipFrame:SetFrameLevel(region:GetFrameLevel() + 1)
       region.tooltipFrame:SetAllPoints(region);
       region.tooltipFrame:SetScript("OnEnter", function()
         Private.ShowMouseoverTooltip(region, region);
@@ -370,11 +441,34 @@ local function modify(parent, region, data)
     region.tooltipFrame:EnableMouse(false);
   end
 
-  cooldown:SetReverse(not data.inverse);
-  -- cooldown:SetHideCountdownNumbers(data.cooldownTextDisabled);
-  if OmniCC and OmniCC.Cooldown and OmniCC.Cooldown.SetNoCooldownCount then
-    OmniCC.Cooldown.SetNoCooldownCount(cooldown, data.cooldownTextDisabled)
+  function region:SetInverse(inverse)
+    if region.inverseDirection == inverse then
+      return
+    end
+
+    region.inverseDirection = inverse
+    region:UpdateEffectiveInverse()
   end
+
+  function region:UpdateEffectiveInverse()
+    -- If cooldown.inverse == false then effectiveReverse = not inverse
+    -- If cooldown.inverse == true then effectiveReverse = inverse
+    local effectiveReverse = not region.inverseDirection == not cooldown.inverse
+    local hasChanged = cooldown:GetReverse() ~= effectiveReverse
+    if hasChanged then
+      cooldown:SetReverse(effectiveReverse)
+    end
+    if (cooldown.expirationTime and cooldown.duration and cooldown:IsShown()) then
+      if hasChanged then
+        -- WORKAROUND SetReverse not applying until next frame
+        cooldown:SetCooldown(0, 0)
+      end
+      cooldown:SetCooldown(cooldown.expirationTime - cooldown.duration,
+                           cooldown.duration)
+    end
+  end
+
+  region:SetInverse(data.inverse)
 
   function region:Color(r, g, b, a)
     region.color_r = r;
@@ -384,7 +478,8 @@ local function modify(parent, region, data)
     if (r or g or b) then
       a = a or 1;
     end
-    icon:SetVertexColor(region.color_anim_r or r, region.color_anim_g or g, region.color_anim_b or b, region.color_anim_a or a);
+    icon:SetVertexColor(region.color_anim_r or r, region.color_anim_g or g,
+                        region.color_anim_b or b, region.color_anim_a or a)
     if region.button then
       region.button:SetAlpha(region.color_anim_a or a or 1);
     end
@@ -442,8 +537,7 @@ local function modify(parent, region, data)
     end
 
     iconPath = iconPath or self.displayIcon or "Interface\\Icons\\INV_Misc_QuestionMark"
-    WeakAuras.SetTextureOrAtlas(self.icon, iconPath)
-    self.icon:SetDesaturated(data.desaturate)
+    Private.SetTextureOrAtlas(self.icon, iconPath)
   end
 
   function region:Scale(scalex, scaley)
@@ -469,27 +563,12 @@ local function modify(parent, region, data)
     region:UpdateSize();
   end
 
-  function region:SetInverse(inverse)
-    cooldown:SetReverse(not inverse);
-    if (cooldown.expirationTime and cooldown.duration and cooldown:IsShown()) then
-      -- WORKAROUND SetReverse not applying until next frame
-      cooldown:SetCooldown(0, 0);
-      cooldown:SetCooldown(cooldown.expirationTime - cooldown.duration, cooldown.duration);
-    end
+  function region:SetCooldownEdge(cooldownEdge)
+    region.cooldownEdge = cooldownEdge;
+    cooldown:SetDrawEdge(cooldownEdge);
   end
 
-  -- function region:SetCooldownSwipe(cooldownSwipe)
-  --   region.cooldownSwipe = cooldownSwipe;
-  --   cooldown:SetDrawSwipeOrg(cooldownSwipe);
-  -- end
-
-  -- function region:SetCooldownEdge(cooldownEdge)
-  --   region.cooldownEdge = cooldownEdge;
-  --   cooldown:SetDrawEdge(cooldownEdge);
-  -- end
-
-  -- region:SetCooldownSwipe(data.cooldownSwipe)
-  -- region:SetCooldownEdge(data.cooldownEdge)
+  region:SetCooldownEdge(data.cooldownEdge)
 
   function region:SetZoom(zoom)
     region.zoom = zoom;
@@ -500,81 +579,60 @@ local function modify(parent, region, data)
   cooldown.duration = nil;
   cooldown:Hide()
   if(data.cooldown) then
-    function region:SetValue(value, total)
-      cooldown.value = value
-      cooldown.total = total
-      if (value >= 0 and value <= total) then
+    function region:UpdateValue()
+      cooldown.expirationTime = nil
+      cooldown.duration = nil
+      cooldown.value = self.value
+      cooldown.total = self.total
+      if (self.value >= 0 and self.value <= self.total) then
         cooldown:Show()
-        cooldown:SetCooldown(GetTime() - (total - value), total)
+        cooldown:SetCooldown(GetTime() - (self.total - self.value), self.total)
+        cooldown:Pause()
       else
         cooldown:Hide();
       end
     end
 
-    function region:SetTime(duration, expirationTime)
-      if (duration > 0 and expirationTime > GetTime()) then
-        cooldown:Show();
-        cooldown.expirationTime = expirationTime;
-        cooldown.duration = duration;
-        cooldown:SetCooldown(expirationTime - duration, duration);
+    function region:UpdateTime()
+      cooldown.value = nil
+      cooldown.total = nil
+      if self.paused then
+        cooldown:Pause()
       else
-        cooldown.expirationTime = expirationTime;
-        cooldown.duration = duration;
+        cooldown:Resume()
+      end
+      if (self.duration > 0 and self.expirationTime > GetTime() and self.expirationTime ~= math.huge) then
+        cooldown:Show();
+        cooldown.expirationTime = self.expirationTime
+        cooldown.duration = self.duration
+        cooldown.inverse = self.inverse
+        region:UpdateEffectiveInverse()
+        cooldown:SetCooldown(self.expirationTime - self.duration, self.duration)
+      else
+        cooldown.expirationTime = self.expirationTime
+        cooldown.duration = self.duration
         cooldown:Hide();
       end
     end
 
     function region:PreShow()
-      if (cooldown.duration and cooldown.duration > 0.01) then
+      if (cooldown.duration and cooldown.duration > 0.01 and cooldown.duration ~= math.huge and cooldown.expirationTime and cooldown.expirationTime ~= math.huge) then
         cooldown:Show();
+        cooldown:Resume()
         cooldown:SetCooldown(cooldown.expirationTime - cooldown.duration, cooldown.duration);
       end
     end
 
     function region:Update()
-      local state = region.state
-      if state.progressType == "timed" then
-        local expirationTime = state.expirationTime and state.expirationTime > 0 and state.expirationTime or math.huge;
-        local duration = state.duration or 0
-        if region.adjustedMinRelPercent then
-          region.adjustedMinRel = region.adjustedMinRelPercent * duration
-        end
-        local adjustMin = region.adjustedMin or region.adjustedMinRel or 0;
-
-        local max
-        if duration == 0 then
-          max = 0
-        elseif region.adjustedMax then
-          max = region.adjustedMax
-        elseif region.adjustedMaxRelPercent then
-          region.adjustedMaxRel = region.adjustedMaxRelPercent * duration
-          max = region.adjustedMaxRel
-        else
-          max = duration
-        end
-
-        region:SetTime(max - adjustMin, expirationTime - adjustMin, state.inverse);
-      elseif state.progressType == "static" then
-        local value = state.value or 0;
-        local total = state.total or 0;
-        if region.adjustedMinRelPercent then
-          region.adjustedMinRel = region.adjustedMinRelPercent * total
-        end
-        local adjustMin = region.adjustedMin or region.adjustedMinRel or 0;
-        local max = region.adjustedMax or region.adjustedMaxRel or total;
-        region:SetValue(value - adjustMin, max - adjustMin);
-      else
-        region:SetTime(0, math.huge)
-      end
-
+      region:UpdateProgress()
       region:UpdateIcon()
     end
   else
-    region.SetValue = nil
-    region.SetTime = nil
+    region.UpdateValue = nil
+    region.UpdateTime = nil
 
     function region:Update()
-      local state = region.state
+      region:UpdateProgress()
       region:UpdateIcon()
     end
   end
@@ -588,7 +646,7 @@ local function modify(parent, region, data)
     end
   end
 
-  WeakAuras.regionPrototype.modifyFinish(parent, region, data);
+  Private.regionPrototype.modifyFinish(parent, region, data);
 
   --- WORKAROUND
   -- This fixes a issue with barmodels not appearing on icons if the
@@ -597,4 +655,8 @@ local function modify(parent, region, data)
   region:SetHeight(region:GetHeight())
 end
 
-WeakAuras.RegisterRegionType("icon", create, modify, default, GetProperties)
+local function validate(data)
+  Private.EnforceSubregionExists(data, "subbackground")
+end
+
+Private.RegisterRegionType("icon", create, modify, default, GetProperties, validate)

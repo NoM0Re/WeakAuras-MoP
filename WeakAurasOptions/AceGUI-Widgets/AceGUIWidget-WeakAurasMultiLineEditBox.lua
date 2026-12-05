@@ -1,6 +1,9 @@
-if not WeakAuras.IsCorrectVersion() then return end
+if not WeakAuras.IsLibsOK() then return end
 
-local Type, Version = "WeakAurasMultiLineEditBox", 35
+---@class OptionsPrivate
+local OptionsPrivate = select(2, ...)
+
+local Type, Version = "WeakAurasMultiLineEditBox", 40
 local AceGUI = LibStub and LibStub("AceGUI-3.0", true)
 if not AceGUI or (AceGUI:GetWidgetVersion(Type) or 0) >= Version then return end
 
@@ -25,6 +28,7 @@ function _G.AceGUIWeakAurasMultiLineEditBoxInsertLink(text)
   for i = 1, AceGUI:GetWidgetCount(Type) do
     local editbox = _G[("WeakAurasMultiLineEditBox%uEdit"):format(i)]
     if editbox and editbox:IsVisible() and editbox:HasFocus() then
+      text = text:gsub("|", "||")
       editbox:Insert(text)
       return true
     end
@@ -74,10 +78,16 @@ local function OnCursorChanged(self, _, y, _, cursorHeight)                     
   end
 end
 
-local function OnEditFocusLost(self)                                             -- EditBox
-  self:HighlightText(0, 0)
-  self.obj:Fire("OnEditFocusLost")
-  self.obj.scrollFrame:EnableMouseWheel(false);
+local function OnEditFocusLost(frame)                                             -- EditBox
+  local self = frame.obj
+  frame:HighlightText(0, 0)
+  self:Fire("OnEditFocusLost")
+  self.scrollFrame:EnableMouseWheel(false);
+
+  local option = self.userdata.option
+  if option and option.callbacks and option.callbacks.OnEditFocusLost then
+    option.callbacks.OnEditFocusLost(self)
+  end
 end
 
 local function OnEnter(self)                                                     -- EditBox / ScrollFrame
@@ -157,6 +167,7 @@ local function OnFrameShow(frame)
     for index, data in ipairs(option.arg.extraFunctions) do
       if (not self.extraButtons[index]) then
         local extraButton = CreateFrame("Button", ("%s%dExpandButton%d"):format(Type, self.widgetNum, index), frame, "UIPanelButtonTemplate")
+        extraButton:SetFrameLevel(frame:GetFrameLevel() + 1)
         extraButton:SetPoint("LEFT", self.extraButtons[index - 1], "RIGHT");
         extraButton:SetHeight(22)
         extraButton:SetWidth(100);
@@ -169,6 +180,10 @@ local function OnFrameShow(frame)
     end
   end
 
+  if option and option.callbacks and option.callbacks.OnShow then
+    option.callbacks.OnShow(self)
+  end
+
   for i = numExtraButtons + 1, #self.extraButtons do
     self.extraButtons[i]:Hide();
   end
@@ -178,6 +193,11 @@ local function OnEditFocusGained(frame)
   AceGUI:SetFocus(frame.obj)
   frame.obj:Fire("OnEditFocusGained")
   frame.obj.scrollFrame:EnableMouseWheel(true);
+
+  local option = frame.obj.userdata.option
+  if option and option.callbacks and option.callbacks.OnEditFocusGained then
+    option.callbacks.OnEditFocusGained(frame.obj)
+  end
 end
 
 --[[-----------------------------------------------------------------------------
@@ -294,11 +314,11 @@ local backdrop = {
 }
 
 local function Constructor()
-  local frame = CreateFrame("Frame", nil, UIParent)
+  local widgetNum = AceGUI:GetNextWidgetNum(Type)
+  local frame = CreateFrame("Frame", ("%s%Frame"):format(Type, widgetNum), UIParent)
   frame:Hide()
 
   frame:SetScript("OnShow", OnFrameShow);
-  local widgetNum = AceGUI:GetNextWidgetNum(Type)
 
   local label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   label:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -4)
@@ -308,6 +328,7 @@ local function Constructor()
   label:SetHeight(10)
 
   local button = CreateFrame("Button", ("%s%dButton"):format(Type, widgetNum), frame, "UIPanelButtonTemplate")
+  button:SetFrameLevel(frame:GetFrameLevel() + 1)
   button:SetPoint("BOTTOMLEFT", 0, 4)
   button:SetHeight(22)
   button:SetWidth(100)
@@ -318,12 +339,15 @@ local function Constructor()
   local extraButtons = {};
   extraButtons[0] = button;
 
-  local scrollBG = CreateFrame("Frame", nil, frame, BackdropTemplateMixin and "BackdropTemplate")
+  local scrollBG = CreateFrame("Frame", nil, frame)
+  scrollBG:SetFrameLevel(frame:GetFrameLevel() + 1)
   scrollBG:SetBackdrop(backdrop)
   scrollBG:SetBackdropColor(0, 0, 0)
   scrollBG:SetBackdropBorderColor(0.4, 0.4, 0.4)
 
-  local scrollFrame = CreateFrame("ScrollFrame", ("%s%dScrollFrame"):format(Type, widgetNum), frame, "UIPanelScrollFrameTemplate")
+  local scrollFrame = CreateFrame("ScrollFrame", ("%s%dScrollFrame"):format(Type, widgetNum),
+                                  frame, "UIPanelScrollFrameTemplate")
+  scrollFrame:SetFrameLevel(frame:GetFrameLevel() + 1)
   scrollFrame:EnableMouseWheel(false);
 
   local scrollBar = _G[scrollFrame:GetName() .. "ScrollBar"]
@@ -341,10 +365,12 @@ local function Constructor()
   scrollFrame:SetScript("OnLeave", OnLeave)
   scrollFrame:SetScript("OnMouseUp", OnMouseUp)
   scrollFrame:SetScript("OnReceiveDrag", OnReceiveDrag)
+  scrollFrame:EnableMouse(true)
   scrollFrame:SetScript("OnSizeChanged", OnSizeChanged)
   scrollFrame:HookScript("OnVerticalScroll", OnVerticalScroll)
 
   local editBox = CreateFrame("EditBox", ("%s%dEdit"):format(Type, widgetNum), scrollFrame)
+  editBox:SetFrameLevel(scrollFrame:GetFrameLevel() + 1)
   editBox:SetAllPoints()
   editBox:SetFontObject(ChatFontNormal)
   editBox:SetMultiLine(true)
@@ -369,6 +395,7 @@ local function Constructor()
     button      = button,
     extraButtons = extraButtons,
     editBox     = editBox,
+    editbox     = editBox,
     frame       = frame,
     label       = label,
     labelHeight = 10,
