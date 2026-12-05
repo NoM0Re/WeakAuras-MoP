@@ -88,7 +88,7 @@ local function GetGlobalOptions(data)
   local function hideTriggerCombiner()
     return not (data.triggers.disjunctive == "custom")
   end
-  OptionsPrivate.commonOptions.AddCodeOption(globalTriggerOptions, data, L["Custom"], "custom_trigger_combination", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#custom-activation",
+  OptionsPrivate.commonOptions.AddCodeOption(globalTriggerOptions, data, L["Custom"], "custom_trigger_combination", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#custom-activation",
                           2.4, hideTriggerCombiner, {"triggers", "customTriggerLogic"}, false);
 
   return {
@@ -143,6 +143,35 @@ local function AddOptions(allOptions, data)
         OptionsPrivate.SetCollapsed(collapsedId, "trigger", #data.triggers, false)
         maxTriggerNumForExpand = max(maxTriggerNumForExpand, #data.triggers)
         WeakAuras.ClearAndUpdateOptions(data.id)
+      end
+    },
+    pasteTrigger = {
+      type = "execute",
+      width = WeakAuras.normalWidth,
+      name = L["Paste Trigger"],
+      order = 2,
+      hidden = function()
+        return not OptionsPrivate.clipboard or OptionsPrivate.clipboard.type ~= "trigger"
+      end,
+      func = function(info, button, secondCall)
+        if not secondCall then
+          local records = {}
+          for child in OptionsPrivate.Private.TraverseLeafsOrAura(OptionsPrivate.GetPickedDisplay()) do
+            local triggernum = #child.triggers + 1
+            OptionsPrivate.SetCollapsed(collapsedId, "trigger", triggernum, false)
+            maxTriggerNumForExpand = max(maxTriggerNumForExpand, triggernum)
+            tinsert(records, {
+              uid = child.uid,
+              actionType = "insert",
+              path = {"triggers"},
+              payload = {
+                index = triggernum,
+                value = CopyTable(OptionsPrivate.clipboard.data)
+              }
+            })
+          end
+          OptionsPrivate.Private.TimeMachine:AppendMany(records)
+        end
       end
     }
   }
@@ -359,6 +388,17 @@ function OptionsPrivate.AddTriggerMetaFunctions(options, data, triggernum)
     WeakAuras.Add(data)
     WeakAuras.ClearAndUpdateOptions(data.id)
   end
+  options.__copy = {
+    disabled = function()
+      return OptionsPrivate.GetPickedDisplay().controlledChildren ~= nil
+    end,
+    func = function()
+      OptionsPrivate.clipboard = {
+        type = "trigger",
+        data = CopyTable(data.triggers[triggernum])
+      }
+    end
+  }
   options.__delete = {
     disabled = function()
       return #data.triggers == 1

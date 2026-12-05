@@ -249,15 +249,15 @@ local function createOptions(id, data)
       width = WeakAuras.normalWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Show \"Swipe\""]),
       order = 11.3,
-      desc = OptionsPrivate.AddCompatibilityNote("|TInterface\\AddOns\\WeakAuras\\Media\\Textures\\swipe-example:30|t\n"..L["Enable \"swipe\" part of the overlay"], false, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote("|TInterface\\AddOns\\WeakAuras\\Media\\Textures\\swipe-example:30|t\n"..L["Enable \"swipe\" part of the overlay"], false, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       hidden = function() return not data.cooldown end,
     },
     cooldownEdge = {
       type = "toggle",
       width = WeakAuras.normalWidth,
-      name = L["Show \"Edge\""],
+      name = OptionsPrivate.SetOptionTextDisabled(L["Show \"Edge\""]),
       order = 11.4,
-      desc = "|TInterface\\AddOns\\WeakAuras\\Media\\Textures\\edge-example:30|t\n"..L["Enable \"Edge\" part of the overlay"],
+      desc = OptionsPrivate.AddCompatibilityNote("|TInterface\\AddOns\\WeakAuras\\Media\\Textures\\edge-example:30|t\n"..L["Enable \"Edge\" part of the overlay"], false, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       hidden = function() return not data.cooldown end,
     },
     cooldownTextDisabled = {
@@ -265,7 +265,7 @@ local function createOptions(id, data)
       width = WeakAuras.normalWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Hide Timer Text"]),
       order = 11.5,
-      desc = OptionsPrivate.AddCompatibilityNote(L["A timer will automatically be displayed according to default Interface Settings (overridden by some addons).\nEnable this setting if you want this timer to be hidden, or when using a WeakAuras text to display the timer"], false, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote(L["A timer will automatically be displayed according to default Interface Settings (overridden by some addons).\nEnable this setting if you want this timer to be hidden, or when using a WeakAuras text to display the timer"], false, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       hidden = function() return not data.cooldown end,
     },
     useCooldownModRate = {
@@ -273,7 +273,7 @@ local function createOptions(id, data)
       width = WeakAuras.normalWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Blizzard Cooldown Reduction"]),
       order = 11.6,
-      desc = OptionsPrivate.AddCompatibilityNote(L["Cooldown Reduction changes the duration of seconds instead of showing the real time seconds."], false, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote(L["Cooldown Reduction changes the duration of seconds instead of showing the real time seconds."], false, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       hidden = function() return not data.cooldown end,
     },
     ccWarning = {

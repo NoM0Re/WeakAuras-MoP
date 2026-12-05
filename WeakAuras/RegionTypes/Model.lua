@@ -9,7 +9,7 @@ local L = WeakAuras.L;
 
 -- Default settings
 local default = {
-  model_fileId = "Creature/Arthaslichking/arthaslichking.m2", -- "122968"
+  model_fileId = "122968", -- Creature/Arthaslichking/arthaslichking.m2
   modelIsUnit = false,
   api = false, -- false ==> SetPosition + SetFacing; true ==> SetTransform
   model_x = 0,
@@ -114,29 +114,24 @@ local function CreateModel()
   return frame
 end
 
--- Keep the two model apis separate
 local pool = CreateObjectPool(CreateModel)
 
 local function ConfigureModel(region, model, data)
   model:ClearAllPoints()
   model:SetAllPoints(region)
   model:SetParent(region)
-  -- model:SetKeepModelOnHide(true)
   model:Show()
 
-  -- Adjust model
-  WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-  -- model:SetPortraitZoom(data.portraitZoom and 1 or 0);
-  -- model:ClearTransform()
-  model:SetPosition(data.model_x, data.model_y, data.model_z);
-  model:SetFacing(rad(region.rotation));
-
-  model:SetScript("OnShow", function()
+  local function UpdateModel()
     WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-    -- model:ClearTransform()
-    model:SetPosition(data.model_x, data.model_y, data.model_z);
-    model:SetFacing(rad(region.rotation));
-  end)
+    model:SetPortraitZoom(data.portraitZoom and 1 or 0)
+    model:SetPosition(data.model_z, data.model_x, data.model_y)
+    model:SetFacing(rad(region.effectiveRotation))
+    model:SetAnimation(data.advance and data.sequence or 0, -1)
+  end
+
+  UpdateModel()
+  model:SetScript("OnShow", UpdateModel)
 
   if data.modelIsUnit then
     model:RegisterEvent("UNIT_MODEL_CHANGED");
@@ -151,18 +146,7 @@ local function ConfigureModel(region, model, data)
     model:SetScript("OnEvent", function(self, event, unitId)
       Private.StartProfileSystem("model");
       if (event ~= "UNIT_MODEL_CHANGED" or UnitIsUnit(unitId, unit)) then
-        WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-        if data.advance then
-          local elapsed = 0;
-          model:SetScript("OnUpdate", function(self, elaps)
-            Private.StartProfileSystem("model");
-            elapsed = elapsed + (elaps * 1000);
-            model:SetSequenceTime(data.sequence, elapsed);
-            Private.StopProfileSystem("model");
-          end)
-        else
-          model:SetScript("OnUpdate", nil)
-        end
+        UpdateModel()
       end
       Private.StopProfileSystem("model");
     end
@@ -172,19 +156,6 @@ local function ConfigureModel(region, model, data)
     model:UnregisterEvent("PLAYER_TARGET_CHANGED");
     model:UnregisterEvent("PLAYER_FOCUS_CHANGED");
     model:SetScript("OnEvent", nil);
-  end
-
-  -- Enable model animation
-  if data.advance then
-    local elapsed = 0;
-    model:SetScript("OnUpdate", function(self, elaps)
-      Private.StartProfileSystem("model");
-      elapsed = elapsed + (elaps * 1000);
-      model:SetSequenceTime(data.sequence, elapsed);
-      Private.StopProfileSystem("model");
-    end)
-  else
-    model:SetScript("OnUpdate", nil)
   end
 end
 
@@ -196,7 +167,7 @@ end
 
 local function ReleaseModel(model)
   model:SetAlpha(1)
-  -- model:SetKeepModelOnHide(false)
+  model:SetScript("OnShow", nil)
   model:Hide()
   model:UnregisterEvent("UNIT_MODEL_CHANGED");
   model:UnregisterEvent("PLAYER_TARGET_CHANGED");

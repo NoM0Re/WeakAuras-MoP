@@ -156,14 +156,6 @@ local function UnitInSubgroupOrPlayer(unit, includePets)
   end
 end
 
-local function IsCasterPlayer(unit)
-  return unit and UnitIsPlayer(unit) or false
-end
-
-local function IsBossDebuff(unit)
-  return unit and unit:match("^boss%d*$") or false
-end
-
 local function GetOrCreateSubTable(base, next, ...)
   if not next then
     return base
@@ -532,26 +524,10 @@ local function FindBestMatchDataForUnit(time, id, triggernum, triggerInfo, unit)
   return bestMatch, matchCount, stackCount, nextCheck
 end
 
-local GetTexCoordsForRole = function(role)
-  local textureHeight, textureWidth = 256, 256
-  local roleHeight, roleWidth = 67, 67
-
-  if ( role == "GUIDE" ) then
-    return GetTexCoordsByGrid(1, 1, textureWidth, textureHeight, roleWidth, roleHeight)
-  elseif ( role == "TANK" ) then
-    return GetTexCoordsByGrid(1, 2, textureWidth, textureHeight, roleWidth, roleHeight)
-  elseif ( role == "HEALER" ) then
-    return GetTexCoordsByGrid(2, 1, textureWidth, textureHeight, roleWidth, roleHeight)
-  elseif ( role == "DAMAGER" ) then
-    return GetTexCoordsByGrid(2, 2, textureWidth, textureHeight, roleWidth, roleHeight)
-  end
-end
-
 local roleIcons = {
-  melee = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("DAMAGER")),
-  caster = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("DAMAGER")),
-  healer = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("HEALER")),
-  tank = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("TANK"))
+  DAMAGER = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("DAMAGER")),
+  HEALER = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("HEALER")),
+  TANK = Private.CreateTextureMarkup([=[Interface\LFGFrame\UI-LFG-ICON-ROLES]=], 256, 256, 0, 0, GetTexCoordsForRole("TANK"))
 }
 
 local function UpdateStateWithMatch(time, bestMatch, triggerStates, cloneId, matchCount, unitCount, maxUnitCount, matchCountPerUnit, totalStacks, affected, affectedUnits, unaffected, unaffectedUnits, role, raidMark)
@@ -1085,37 +1061,20 @@ local function GetAllUnits(unit, allUnits, includePets)
         i = 0
       end
     end
-  elseif unit == "boss" or unit == "arena" or unit == "nameplate" then
-    if unit == "nameplate" and not WeakAuras.IsAwesomeEnabled() then
-      return function() end
-    end
+  elseif unit == "nameplate" then
+    return function() end
+  elseif unit == "boss" or unit == "arena" then
     local i = 1
-    local max
-    if unit == "boss" then
-      max = MAX_BOSS_FRAMES
-    elseif unit == "arena" then
-      max = 5
-    elseif unit == "nameplate" then
-      max = 100
-    else
-      return function() end
-    end
+    local max = unit == "boss" and MAX_BOSS_FRAMES or 5
     return function()
-      local ret = unit .. i
-      while not allUnits and not UnitExistsFixed(ret) do
+      while i <= max do
+        local unitId = unit .. i
         i = i + 1
-        if i > max then
-          i = 1
-          return nil
+        if allUnits or UnitExistsFixed(unitId) then
+          return unitId
         end
-        ret = unit .. i
       end
-      i = i + 1
-      if i > max then
-        i = 1
-        return nil
-      end
-      return ret
+      i = 1
     end
   else
     local toggle = false
@@ -1302,7 +1261,7 @@ end
 local function UpdateTriggerState(time, id, triggernum)
   local triggerStates = WeakAuras.GetTriggerStateForTrigger(id, triggernum)
   local triggerInfo = triggerInfos[id][triggernum]
-  if triggerInfo.unit == "nameplate" and not WeakAuras.IsAwesomeEnabled() then
+  if triggerInfo.unit == "nameplate" then
     local updated
     for cloneId in pairs(triggerStates) do
       updated = RemoveState(triggerStates, cloneId) or updated
@@ -1549,13 +1508,13 @@ local function PrepareMatchData(unit, filter)
     local time = GetTime()
     local index = 1
     while true do
-      local name, rank, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId = UnitAura(unit, index, filter)
+      local name, _, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId, _, isBossDebuff, isCastByPlayer = UnitAura(unit, index, filter)
       if not name then
         break
       end
 
       debuffClass = FixDebuffClass(debuffClass)
-      UpdateMatchData(time, matchDataChanged, unit, index, filter, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, IsBossDebuff(unitCaster), IsCasterPlayer(unitCaster), spellId)
+      UpdateMatchData(time, matchDataChanged, unit, index, filter, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, isBossDebuff, isCastByPlayer, spellId)
       index = index + 1
     end
     matchDataUpToDate[unit] = matchDataUpToDate[unit] or {}
@@ -1635,14 +1594,14 @@ local function ScanUnitWithFilter(matchDataChanged, time, unit, filter,
   if UnitExistsFixed(unit) then
     local index = 1
     while true do
-      local name, rank, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId = UnitAura(unit, index, filter)
+      local name, _, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId, _, isBossDebuff, isCastByPlayer = UnitAura(unit, index, filter)
       if not name then
         break
       end
 
       debuffClass = FixDebuffClass(debuffClass)
 
-      local updatedMatchData = UpdateMatchData(time, matchDataChanged, unit, index, filter, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, IsBossDebuff(unitCaster), IsCasterPlayer(unitCaster), spellId)
+      local updatedMatchData = UpdateMatchData(time, matchDataChanged, unit, index, filter, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, isBossDebuff, isCastByPlayer, spellId)
 
       if updatedMatchData then -- Aura data changed, check against triggerInfos
         CheckScanFuncs(scanFuncName and scanFuncName[name], unit, filter, index)
@@ -1906,7 +1865,7 @@ local function EventHandler(frame, event, arg1, arg2, ...)
     if arg1:sub(1, 9) == "nameplate" then
       RecheckActiveForUnitType("nameplate", arg1, deactivatedTriggerInfos)
     end
-  elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
+  elseif event == "ENCOUNTER_START" or event == "ENCOUNTER_END" or event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
     for unit in GetAllUnits("boss", true) do
       RecheckActiveForUnitType("boss", unit, deactivatedTriggerInfos)
       if not UnitExistsFixed(unit) then
@@ -1920,7 +1879,7 @@ local function EventHandler(frame, event, arg1, arg2, ...)
         tinsert(unitsToRemove, unit)
       end
     end
-  elseif event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
+  elseif event == "GROUP_ROSTER_UPDATE" then
     for unit in GetAllUnits("group", true, "PlayersAndPets") do
       RecheckActiveForUnitType("group", unit, deactivatedTriggerInfos)
       local exists = UnitExistsFixed(unit)
@@ -2000,13 +1959,10 @@ Buff2Frame:RegisterEvent("ARENA_OPPONENT_UPDATE")
 Buff2Frame:RegisterEvent("UNIT_ENTERED_VEHICLE")
 Buff2Frame:RegisterEvent("UNIT_EXITED_VEHICLE")
 Buff2Frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-Buff2Frame:RegisterEvent("PARTY_MEMBERS_CHANGED")
-Buff2Frame:RegisterEvent("RAID_ROSTER_UPDATE")
+Buff2Frame:RegisterEvent("GROUP_ROSTER_UPDATE")
+Buff2Frame:RegisterEvent("ENCOUNTER_START")
+Buff2Frame:RegisterEvent("ENCOUNTER_END")
 Buff2Frame:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
-if WeakAuras.IsAwesomeEnabled() then
-  Buff2Frame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-  Buff2Frame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-end
 Buff2Frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 Buff2Frame:SetScript("OnEvent", EventHandler)
 Buff2Frame.elapsed = 0
@@ -3488,7 +3444,7 @@ local function UpdateMatchDataMulti(time, base, key, event, sourceGUID, sourceNa
   return updated
 end
 
-local function AugmentMatchDataMultiWith(matchData, unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId)
+local function AugmentMatchDataMultiWith(matchData, unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, spellId)
   if expirationTime == 0 then
     expirationTime = math.huge
   else
@@ -3552,7 +3508,7 @@ end
 local function AugmentMatchDataMulti(matchData, unit, filter, sourceGUID, nameKey, spellKey)
   local index = 1
   while true do
-    local name, rank, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId = UnitAura(unit, index, filter)
+    local name, _, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId, _, isBossDebuff, isCastByPlayer = UnitAura(unit, index, filter)
     if not name then
       return false
     end
@@ -3561,7 +3517,7 @@ local function AugmentMatchDataMulti(matchData, unit, filter, sourceGUID, nameKe
 
     local auraSourceGuid = unitCaster and UnitGUID(unitCaster)
     if (name == nameKey or spellId == spellKey) and sourceGUID == auraSourceGuid then
-      local changed = AugmentMatchDataMultiWith(matchData, unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId)
+      local changed = AugmentMatchDataMultiWith(matchData, unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, spellId)
       return changed
     end
     index = index + 1
@@ -3618,7 +3574,7 @@ local function HandleCombatLogRemove(scanFuncsName, scanFuncsSpellId, sourceGUID
   end
 end
 
-local function CombatLog(_, event, sourceGUID, sourceName, _, destGUID, destName, _, spellId, spellName, _, auraType, amount)
+local function CombatLog(_, event, _, sourceGUID, sourceName, _, _, destGUID, destName, _, _, spellId, spellName, _, auraType, amount)
   if event == "SPELL_AURA_APPLIED" or event == "SPELL_AURA_REFRESH" or event == "SPELL_AURA_APPLIED_DOSE" or event == "SPELL_AURA_REMOVED_DOSE" then
     if auraType == "BUFF" then
       HandleCombatLog(scanFuncNameMulti["HELPFUL"], scanFuncSpellIdMulti["HELPFUL"], "HELPFUL", event, sourceGUID, sourceName, destGUID, destName, spellId, spellName, amount)
@@ -3637,7 +3593,7 @@ end
 local function CheckAurasMulti(base, unit, filter)
   local index = 1
   while true do
-    local name, rank, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId = UnitAura(unit, index, filter)
+    local name, _, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId, _, isBossDebuff, isCastByPlayer = UnitAura(unit, index, filter)
     if not name then
       return false
     end
@@ -3646,7 +3602,7 @@ local function CheckAurasMulti(base, unit, filter)
 
     local auraCasterGUID = unitCaster and UnitGUID(unitCaster)
     if base[name] and base[name][auraCasterGUID] then
-      local changed = AugmentMatchDataMultiWith(base[name][auraCasterGUID], unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId)
+      local changed = AugmentMatchDataMultiWith(base[name][auraCasterGUID], unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, spellId)
       if changed then
         for id, idData in pairs(base[name][auraCasterGUID].auras) do
           for triggernum in pairs(idData) do
@@ -3657,7 +3613,7 @@ local function CheckAurasMulti(base, unit, filter)
       end
     end
     if base[spellId] and base[spellId][auraCasterGUID] then
-      local changed = AugmentMatchDataMultiWith(base[spellId][auraCasterGUID], unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, _, spellId)
+      local changed = AugmentMatchDataMultiWith(base[spellId][auraCasterGUID], unit, name, icon, stacks, debuffClass, duration, expirationTime, unitCaster, isStealable, spellId)
       if changed then
         for id, idData in pairs(base[spellId][auraCasterGUID].auras) do
           for triggernum in pairs(idData) do
@@ -3688,10 +3644,6 @@ function BuffTrigger.InitMultiAura()
     multiAuraFrame:RegisterEvent("UNIT_AURA")
     multiAuraFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 	  multiAuraFrame:RegisterEvent("PLAYER_FOCUS_CHANGED")
-    if WeakAuras.IsAwesomeEnabled() then
-      multiAuraFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-      multiAuraFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-    end
     multiAuraFrame:RegisterEvent("PLAYER_LEAVING_WORLD")
     multiAuraFrame:SetScript("OnEvent", BuffTrigger.HandleMultiEvent)
     Private.frames["Multi-target 2 Aura Trigger Handler"] = multiAuraFrame

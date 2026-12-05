@@ -24,14 +24,14 @@ local type = _G.type
 
 local GetSpellInfo = _G.GetSpellInfo
 local GetSpellLink = _G.GetSpellLink
-local GetSpellName = _G.GetSpellName
+local GetSpellBookItemInfo = _G.GetSpellBookItemInfo
+local GetSpellBookItemName = _G.GetSpellBookItemName
+local GetNumSpellTabs = _G.GetNumSpellTabs
 local GetSpellTabInfo = _G.GetSpellTabInfo
 local HasPetSpells = _G.HasPetSpells
 
 local IsSpellInRange = _G.IsSpellInRange
 local SpellHasRange = _G.SpellHasRange
-
-local MAX_SKILLLINE_TABS = _G.MAX_SKILLLINE_TABS
 
 -- isNumber is basically a tonumber cache for maximum efficiency
 Lib.isNumber = Lib.isNumber or setmetatable({}, {
@@ -75,8 +75,6 @@ local spellsByName_pet = Lib.spellsByName_pet
 Lib.spellsByID_pet = Lib.spellsByID_pet or {}
 local spellsByID_pet = Lib.spellsByID_pet
 
-local blacklistedIDs = {}
-
 -- Updates spellsByName and spellsByID
 local function UpdateBook(bookType)
 	local _, offs, numspells
@@ -85,7 +83,7 @@ local function UpdateBook(bookType)
 	if bookType == "pet" then
 		max = HasPetSpells() or 0
 	else
-		for i = MAX_SKILLLINE_TABS, 1, -1 do
+		for i = GetNumSpellTabs(), 1, -1 do
 			_, _, offs, numspells = GetSpellTabInfo(i)
 
 			if numspells > 0 then
@@ -100,21 +98,29 @@ local function UpdateBook(bookType)
 
 	wipe(spellsByName)
 	wipe(spellsByID)
-	wipe(blacklistedIDs)
-
 	for spellBookID = 1, max do
-		local spellName, rank = GetSpellName(spellBookID, bookType)
+		local spellType, baseSpellID = GetSpellBookItemInfo(spellBookID, bookType)
 
-		if spellName and (rank == "" or rank:match("%d+")) then
-			local link = GetSpellLink(spellBookID, bookType)
-			local spellID = tonumber(link and link:gsub("|", "||"):match("spell:(%d+)"))
+		if spellType == "SPELL" or spellType == "PETACTION" then
+			local spellName = GetSpellBookItemName(spellBookID, bookType)
+			local link = spellName and GetSpellLink(spellName)
+			local spellID = tonumber(link and link:match("spell:(%d+)"))
 
-			if spellName then
+			if spellName and not spellsByName[strlower(spellName)] then
 				spellsByName[strlower(spellName)] = spellBookID
 			end
-
-			if spellID then
+			if spellID and not spellsByID[spellID] then
 				spellsByID[spellID] = spellBookID
+			end
+
+			if spellType == "SPELL" then
+				local baseSpellName = GetSpellInfo(baseSpellID)
+				if baseSpellName and not spellsByName[strlower(baseSpellName)] then
+					spellsByName[strlower(baseSpellName)] = spellBookID
+				end
+				if baseSpellID and not spellsByID[baseSpellID] then
+					spellsByID[baseSpellID] = spellBookID
+				end
 			end
 		end
 	end

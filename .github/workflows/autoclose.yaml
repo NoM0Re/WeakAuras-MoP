@@ -1,12 +1,7 @@
 name: Autoclose after 2 days
 
 on:
-  schedule:
-    - cron: '0 0 * * *'
-  issues:
-    types: [labeled]
-  pull_request:
-    types: [labeled]
+  workflow_dispatch:
 
 permissions:
   issues: write

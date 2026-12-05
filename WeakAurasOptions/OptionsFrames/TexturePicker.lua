@@ -50,7 +50,7 @@ local function GetAll(baseObject, paths, property, default)
   local first = true
   for child in OptionsPrivate.Private.TraverseLeafsOrAura(baseObject) do
     local childObject = valueFromPath(child, paths[child.id])
-    if childObject and childObject[property] then
+    if childObject and childObject[property] ~= nil then
       if first then
         result = childObject[property]
         first = false
@@ -311,7 +311,7 @@ local function ConstructTexturePicker(frame)
       b = colorAll[3] or 1,
       a = colorAll[4] or 1,
       auraRotation = GetAll(baseObject, paths, properties.auraRotation, 0),
-      texRotation = GetAll(baseObject, paths, properties.rotation, 0),
+      texRotation = GetAll(baseObject, paths, properties.texRotation or properties.rotation, 0),
       mirror = GetAll(baseObject, paths, properties.mirror, false),
       blendMode = GetAll(baseObject, paths, properties.blendMode, "ADD")
     }

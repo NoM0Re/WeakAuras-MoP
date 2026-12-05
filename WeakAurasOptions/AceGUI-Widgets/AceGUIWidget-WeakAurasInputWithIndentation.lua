@@ -78,7 +78,7 @@ local function EditBox_OnReceiveDrag(frame)
   if type == "item" then
     name = info
   elseif type == "spell" then
-    info = GetSpellInfo(id, info)
+    name = GetSpellInfo(id, info)
   elseif type == "macro" then
     name = GetMacroInfo(id)
   end
@@ -222,7 +222,7 @@ local function Constructor()
   local frame = CreateFrame("Frame", nil, UIParent)
   frame:Hide()
 
-  local editbox = CreateFrame("EditBox", string.format("WeakAurasInputWithIndentation%uEdit", format(num)), frame)
+  local editbox = CreateFrame("EditBox", ("WeakAurasInputWithIndentation%uEdit"):format(num), frame)
   editbox:SetFrameLevel(frame:GetFrameLevel() + 1)
   WeakAuras.XMLTemplates["InputBoxTemplate"](editbox)
   editbox:SetAutoFocus(false)

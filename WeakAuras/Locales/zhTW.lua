@@ -33,7 +33,7 @@ L["|cFFFF0000Not|r Spell Known"] = "|cFFFF0000不是|r已知法術"
 L[ [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
 COMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.
 Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000已經不再支援未過濾的 COMBAT_LOG_EVENT_UNFILTERED|r 因為非常耗效能，已停用沒有過濾程式的 COMBAT_LOG_EVENT_UNFILTERED。更多資訊請看: https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000已經不再支援未過濾的 COMBAT_LOG_EVENT_UNFILTERED|r 因為非常耗效能，已停用沒有過濾程式的 COMBAT_LOG_EVENT_UNFILTERED。更多資訊請看: https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events"
 L["|cFFffcc00Extra Options:|r %s"] = "|cFFffcc00額外選項:|r %s"
 L["|cFFffcc00Extra Options:|r None"] = "|cFFffcc00額外選項:|r 無"
 L[ [=[• |cff00ff00Player|r, |cff00ff00Target|r, |cff00ff00Focus|r, and |cff00ff00Pet|r correspond directly to those individual unitIDs.
@@ -277,7 +277,7 @@ L["Callback function"] = "回呼函數"
 L["Can be used for e.g. checking if \"boss1target\" is the same as \"player\"."] = "可用於，例如檢查 \"boss1target\" 和 \"player\" 是否相同。"
 L["Cancel"] = "取消"
 L[ [=[Cannot change secure frame in combat lockdown. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "無法在戰鬥鎖定中更改安全框架。查詢更多資訊：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "無法在戰鬥鎖定中更改安全框架。查詢更多資訊：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Can't schedule timer with %i, due to a World of Warcraft bug with high computer uptime. (Uptime: %i). Please restart your computer."] = "由於魔獸世界的 bug 導致電腦運算時間很長 (運算時間: %i)，因此無法為 %i 排程計時器，請重新啟動電腦。"
 L["Capped"] = "已達上限"
 L["Capped at Season Max"] = "已達賽季上限"
@@ -533,7 +533,7 @@ L["Equipped"] = "已裝備"
 L["Eredar Twins"] = "Eredar Twins"
 L["Error"] = "錯誤"
 L[ [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "錯誤 '%s' 創建了一個安全複製品。我們建議刪除光環。更多訊息：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "錯誤 '%s' 創建了一個安全複製品。我們建議刪除光環。更多訊息：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Error decoding."] = "解碼時出錯。"
 L["Error decompressing"] = "解壓縮時出錯"
 L["Error decompressing. This doesn't look like a WeakAuras import."] = "解壓縮時出錯，這看起來不像是 WeakAuras 的匯入字串。"
@@ -740,7 +740,7 @@ L["Icon Function"] = "圖示功能"
 L["Icon Function (fallback state)"] = "圖示函數 (備用狀態)"
 L["Id"] = "Id"
 L["ID"] = "ID"
-L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/weakauras!"] = "如果你需要其他協助，請在 GitHub 新增問題，或拜訪我們的 Discord https://discord.gg/weakauras!"
+L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/UXSc7nt!"] = "如果你需要其他協助，請在 GitHub 新增問題，或拜訪我們的 Discord https://discord.gg/UXSc7nt!"
 --[[Translation missing --]]
 L["Ignis the Furnace Master"] = "Ignis the Furnace Master"
 L["Ignore Dead"] = "忽略死者"
@@ -1331,7 +1331,7 @@ L["Second Value of Tooltip Text"] = "浮動提示資訊文字中的第二個值"
 L["Secondary Stats"] = "次要屬性"
 L["Seconds"] = "秒數"
 L[ [=[Secure frame detected. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "檢測到安全框架。查詢更多訊息：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "檢測到安全框架。查詢更多訊息：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Select Frame"] = "選擇的框架"
 L["Select the type of timer to filter"] = "請選擇要篩選的計時條類型"
 L["Selection Mode"] = "選擇模式"
@@ -1726,7 +1726,7 @@ L["Warning: Name info is now available via %affected, %unaffected. Number of aff
 L["Warning: Tooltip values are now available via %tooltip1, %tooltip2, %tooltip3 instead of %s. This is not automatically adjusted."] = "警告: 現在改為使用 %tooltip1, %tooltip2, %tooltip3 來取得浮動提示資訊中的值，而不是 %s。這不會自動調整。"
 L["WeakAuras Built-In (63:42 | 3:07 | 10 | 2.4)"] = "WeakAuras 內建的 (63:42 | 3:07 | 10 | 2.4)"
 --[[Translation missing --]]
-L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."] = "WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."
+L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."] = "WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."
 L[ [=[WeakAuras has detected that it has been downgraded.
 Your saved auras may no longer work properly.
 Would you like to run the |cffff0000EXPERIMENTAL|r repair tool? This will overwrite any changes you have made since the last database upgrade.

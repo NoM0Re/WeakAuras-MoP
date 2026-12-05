@@ -633,8 +633,8 @@ end
 lib.getDefaultOptions = getDefaultOptions
 
 local IterateGroupMembers = function(reversed, forceParty)
-  local unit = (not forceParty and GetNumRaidMembers() > 0) and 'raid' or 'party'
-  local numGroupMembers = unit == 'party' and (GetNumPartyMembers() + 1) or (GetNumRaidMembers())
+  local unit = (not forceParty and IsInRaid()) and 'raid' or 'party'
+  local numGroupMembers = unit == 'party' and GetNumSubgroupMembers() or GetNumGroupMembers()
   local i = reversed and numGroupMembers or (unit == 'party' and 0 or 1)
   return function()
     local ret
@@ -665,16 +665,16 @@ local function Init(noDelay)
   GetFramesCacheListener:RegisterEvent("PLAYER_REGEN_DISABLED")
   GetFramesCacheListener:RegisterEvent("PLAYER_REGEN_ENABLED")
   GetFramesCacheListener:RegisterEvent("PLAYER_ENTERING_WORLD")
-  GetFramesCacheListener:RegisterEvent("RAID_ROSTER_UPDATE")
-  GetFramesCacheListener:RegisterEvent("PARTY_MEMBERS_CHANGED")
+  GetFramesCacheListener:RegisterEvent("GROUP_ROSTER_UPDATE")
   GetFramesCacheListener:RegisterEvent("UNIT_PET")
   GetFramesCacheListener:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
   GetFramesCacheListener:SetScript("OnEvent", function(self, event, unit, ...)
     fixGetUnitFrameIntegrity()
-    if event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
+    if event == "GROUP_ROSTER_UPDATE" then
       wipe(unitPetState)
       for member in IterateGroupMembers() do
-        unitPetState[member] = UnitExists(member .. "pet") and true or nil
+        local pet = member == "player" and "pet" or member:gsub("^(%a+)", "%1pet")
+        unitPetState[member] = UnitExists(pet) and true or nil
       end
     end
     if event == "UNIT_PET" then
@@ -682,7 +682,8 @@ local function Init(noDelay)
         return
       end
       -- skip if unit's pet existance has not changed
-      local exists = UnitExists(unit .. "pet") and true or nil
+      local pet = unit == "player" and "pet" or unit:gsub("^(%a+)", "%1pet")
+      local exists = UnitExists(pet) and true or nil
       if unitPetState[unit] == exists then
         return
       else
@@ -787,7 +788,7 @@ function lib.GetUnitNameplate(unit)
   if not unit then
     return
   end
-  local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
+  local nameplate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
   if nameplate then
     -- credit to Exality for https://wago.io/explosiveorbs
     if nameplate.UnitFrame and nameplate.UnitFrame.Health then

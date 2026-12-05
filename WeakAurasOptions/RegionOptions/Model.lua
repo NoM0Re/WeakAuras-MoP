@@ -6,7 +6,7 @@ local OptionsPrivate = select(2, ...)
 
 local L = WeakAuras.L;
 
-local compatibilityNote = L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]
+local compatibilityNote = L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]
 
 local function createOptions(id, data)
   local options = {
@@ -17,13 +17,12 @@ local function createOptions(id, data)
       width = WeakAuras.normalWidth,
       name = L["Show model of unit "],
       order = 0.5,
-      hidden = function() return data.modelDisplayInfo and WeakAuras.BuildInfo > 80100 end
+      hidden = function() return data.modelDisplayInfo end
     },
     modelDisplayInfo = {
       type = "toggle",
       width = WeakAuras.normalWidth,
-      name = OptionsPrivate.SetOptionTextDisabled(L["Use Display Info Id"]),
-      desc = compatibilityNote,
+      name = L["Use Display Info Id"],
       order = 0.6,
       hidden = function() return data.modelIsUnit end
     },
@@ -41,7 +40,7 @@ local function createOptions(id, data)
       func = function()
         OptionsPrivate.OpenModelPicker(data, {});
       end,
-      disabled = function() return data.modelIsUnit or (WeakAuras.BuildInfo > 80100 and data.modelDisplayInfo) end,
+      disabled = function() return data.modelIsUnit or data.modelDisplayInfo end,
       imageWidth = 24,
       imageHeight = 24,
       control = "WeakAurasIcon",
@@ -69,14 +68,14 @@ local function createOptions(id, data)
       type = "toggle",
       name = OptionsPrivate.SetOptionTextDisabled(L["Use SetTransform"]),
       desc = compatibilityNote,
+      hidden = function() return not data.api end,
       order = 7,
       width = WeakAuras.normalWidth,
     },
     portraitZoom = {
       type = "toggle",
       width = WeakAuras.normalWidth,
-      name = OptionsPrivate.SetOptionTextDisabled(L["Portrait Zoom"]),
-      desc = compatibilityNote,
+      name = L["Portrait Zoom"],
       order = 8,
     },
     -- old settings
@@ -90,7 +89,6 @@ local function createOptions(id, data)
       step = .001,
       bigStep = 0.05,
       order = 20,
-      hidden = function() return data.api end
     },
     model_x = {
       type = "range",
@@ -102,7 +100,6 @@ local function createOptions(id, data)
       step = .001,
       bigStep = 0.05,
       order = 30,
-      hidden = function() return data.api end
     },
     model_y = {
       type = "range",
@@ -114,7 +111,6 @@ local function createOptions(id, data)
       step = .001,
       bigStep = 0.05,
       order = 40,
-      hidden = function() return data.api end
     },
     rotation = {
       type = "range",
@@ -126,7 +122,6 @@ local function createOptions(id, data)
       step = 1,
       bigStep = 3,
       order = 45,
-      hidden = function() return data.api end
     },
     -- New Settings
     model_st_tx = {
@@ -286,28 +281,25 @@ local function modifyThumbnail(parent, region, data)
   model:SetWidth(region:GetWidth() - 2);
   model:SetHeight(region:GetHeight() - 2);
   model:SetPoint("center", region, "center");
-  WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-  model:SetScript("OnShow", function()
+  local function UpdateModel()
     WeakAuras.SetModel(model, nil, data.model_fileId, data.modelIsUnit, data.modelDisplayInfo)
-    -- model:SetPortraitZoom(data.portraitZoom and 1 or 0)
-    -- model:ClearTransform();
-    model:SetPosition(data.model_x, data.model_y, data.model_z);
-    model:SetFacing(rad(data.rotation));
-  end);
-  region:SetScript("OnShow", function() model:Show() end);
-  region:SetScript("OnHide", function() model:Hide() end);
-
-  model:SetPosition(data.model_x, data.model_y, data.model_z);
-  model:SetFacing(rad(data.rotation));
+    model:SetPortraitZoom(data.portraitZoom and 1 or 0)
+    model:SetPosition(data.model_z, data.model_x, data.model_y)
+    model:SetFacing(rad(data.rotation))
+  end
+  UpdateModel()
+  model:SetScript("OnShow", UpdateModel)
+  region:SetScript("OnShow", function() model:Show() end)
+  region:SetScript("OnHide", function() model:Hide() end)
 end
 
 local function createIcon()
   local data = {
-    model_fileId = "Creature/Arthaslichking/arthaslichking.m2", -- "122968"
+    model_fileId = "122968", -- Creature/Arthaslichking/arthaslichking.m2
     modelIsUnit = false,
-    model_x = 0.35,
+    model_x = 0,
     model_y = 0,
-    model_z = 0,
+    model_z = 0.35,
     sequence = 1,
     advance = false,
     rotation = 0,
@@ -329,102 +321,6 @@ local templates = {
     };
   }
 }
-
-tinsert(templates, {
-  title = L["Fire Orb"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    model_fileId = "spells/6fx_smallfire.m2",
-    model_x = 0,
-    model_y = -0.5,
-    model_z = -1.5
-  },
-})
-tinsert(templates, {
-  title = L["Blue Sparkle Orb"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_druid_halfmoon_missile.m2",
-    model_x = 0,
-    model_y = 0.7,
-    model_z = 1.5
-  },
-})
-tinsert(templates, {
-  title = L["Arcane Orb"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/proc_arcane_impact_low.m2",
-    model_x = 0,
-    model_y = 0.8,
-    model_z = 2
-  },
-})
-tinsert(templates, {
-  title = L["Orange Rune"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_godking_orangerune_state.m2",
-  },
-})
-tinsert(templates, {
-  title = L["Blue Rune"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_godking_bluerune_state.m2",
-  }
-})
-tinsert(templates, {
-  title = L["Yellow Rune"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_godking_yellowrune_state.m2",
-  }
-})
-tinsert(templates, {
-  title = L["Purple Rune"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_godking_purplerune_state.m2",
-  }
-})
-tinsert(templates, {
-  title = L["Green Rune"],
-  description = "",
-  data = {
-    width = 100,
-    height = 100,
-    advance = true,
-    sequence = 1,
-    model_fileId = "spells/7fx_godking_greenrune_state.m2",
-  }
-})
 
 OptionsPrivate.registerRegions = OptionsPrivate.registerRegions or {}
 table.insert(OptionsPrivate.registerRegions, function()

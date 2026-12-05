@@ -7,9 +7,9 @@ manual-changelog:
   markup-type: markdown
 
 ignore:
+  - .agents-cache
   - .codex
   - .github
-  - .discord-release.md
   - .editorconfig
   - .gitattributes
   - .gitignore
@@ -19,11 +19,13 @@ ignore:
   - .luarc.json
   - .vscode
   - AGENTS.md
+  - APIDocumentation
   - CHANGELOG.md
   - CODE_OF_CONDUCT.md
   - CONTRIBUTING.md
   - README.md
   - cspell.json
+  - docs
   - prompt.txt
   - stylua.toml
 
@@ -31,7 +33,6 @@ plain-copy:
   - WeakAurasModelPaths/*.lua
 
 move-folders:
-  WeakAuras/APIDocumentation: APIDocumentation
   WeakAuras/WeakAuras: WeakAuras
   WeakAuras/WeakAurasArchive: WeakAurasArchive
   WeakAuras/WeakAurasModelPaths: WeakAurasModelPaths

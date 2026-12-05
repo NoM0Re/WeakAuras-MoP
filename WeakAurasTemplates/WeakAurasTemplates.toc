@@ -1,4 +1,4 @@
-## Interface: 30300
+## Interface: 50400
 ## Title: WeakAuras Templates
 ## Author: The WeakAuras Team
 ## Version: 5.22.1
@@ -16,6 +16,6 @@
 locales.xml
 
 TriggerTemplates.lua
-TriggerTemplatesDataWrath.lua
+TriggerTemplatesDataMists.lua
 
 AceGUI-Widgets\AceGUIContainer-WeakAurasTemplateGroup.lua

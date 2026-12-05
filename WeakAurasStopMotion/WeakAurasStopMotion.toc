@@ -1,4 +1,4 @@
-## Interface: 30300
+## Interface: 50400
 ## Title: WeakAuras Stop Motion Textures
 ## Author: Infus
 ## Notes: Textures for Stop Motion

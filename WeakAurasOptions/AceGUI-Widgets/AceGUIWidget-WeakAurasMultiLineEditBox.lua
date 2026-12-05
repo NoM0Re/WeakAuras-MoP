@@ -315,7 +315,7 @@ local backdrop = {
 
 local function Constructor()
   local widgetNum = AceGUI:GetNextWidgetNum(Type)
-  local frame = CreateFrame("Frame", ("%s%Frame"):format(Type, widgetNum), UIParent)
+  local frame = CreateFrame("Frame", ("%s%dFrame"):format(Type, widgetNum), UIParent)
   frame:Hide()
 
   frame:SetScript("OnShow", OnFrameShow);

@@ -10,10 +10,12 @@ The command removes unused entries from `WeakAuras/Locales` and
 `WeakAurasOptions/Locales`, then reports every removed entry and every used key
 missing from the English/custom locale baseline.
 
-When a used key has an otherwise identical upstream locale entry, these
-port-specific substitutions are applied to both the locale key and its value:
+The cleaner updates project links in values of retained entries. When addon code
+uses a MoP link in a locale key, the cleaner can also migrate the corresponding
+older key. An exact MoP key already present in the locale takes precedence.
 
-- `WeakAuras/WeakAuras2` → `NoM0Re/WeakAuras-WotLK`
+- `WeakAuras/WeakAuras2` → `NoM0Re/WeakAuras-MoP`
+- `NoM0Re/WeakAuras-WotLK` → `NoM0Re/WeakAuras-MoP`
 - `discord.gg/weakauras` → `discord.gg/UXSc7nt`
 
 Useful modes:

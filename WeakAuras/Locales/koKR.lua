@@ -30,7 +30,7 @@ L["|cFFFF0000Not|r Spell Known"] = "습득하지 |cFFFF0000않은|r 주문"
 L[ [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
 COMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.
 Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000필터가 없는 COMBAT_LOG_EVENT_UNFILTERED 이벤트의 지원은 중단됐습니다|r 필터가 없는 COMBAT_LOG_EVENT_UNFILTERED 이벤트는 성능 소모가 심해 사용할 수 없습니다. 자세한 정보: https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000필터가 없는 COMBAT_LOG_EVENT_UNFILTERED 이벤트의 지원은 중단됐습니다|r 필터가 없는 COMBAT_LOG_EVENT_UNFILTERED 이벤트는 성능 소모가 심해 사용할 수 없습니다. 자세한 정보: https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events"
 L["|cFFffcc00Extra Options:|r %s"] = "|cFFffcc00추가 옵션:|r %s"
 L["|cFFffcc00Extra Options:|r None"] = "|cFFffcc00추가 옵션:|r 없음"
 L[ [=[• |cff00ff00Player|r, |cff00ff00Target|r, |cff00ff00Focus|r, and |cff00ff00Pet|r correspond directly to those individual unitIDs.
@@ -278,8 +278,8 @@ L["Callback function"] = "콜백 함수"
 L["Can be used for e.g. checking if \"boss1target\" is the same as \"player\"."] = "\"boss1target\"이 \"player\" 유닛인지 검사하는 식으로 사용 가능합니다."
 L["Cancel"] = "취소"
 L[ [=[Cannot change secure frame in combat lockdown. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=[전투 중에는 보안 프레임을 변경할 수 없습니다. 자세한 정보:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=[전투 중에는 보안 프레임을 변경할 수 없습니다. 자세한 정보:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Can't schedule timer with %i, due to a World of Warcraft bug with high computer uptime. (Uptime: %i). Please restart your computer."] = "%i로 타이머 설정을 할 수 없습니다. 고성능 컴퓨터 업타임 관련 World of Warcraft 버그 때문입니다. (업타임: %i). 컴퓨터를 재시작 해주세요."
 L["Capped"] = "최대치 도달"
 L["Capped at Season Max"] = "시즌 상한선 도달"
@@ -529,8 +529,8 @@ L["Equipped"] = "착용 중"
 L["Eredar Twins"] = "에레다르 쌍둥이"
 L["Error"] = "오류"
 L[ [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=['%s' 오류가 보안 요소의 복사본을 생성했습니다. 이 위크오라는 삭제할 것을 권장합니다. 자세한 정보:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=['%s' 오류가 보안 요소의 복사본을 생성했습니다. 이 위크오라는 삭제할 것을 권장합니다. 자세한 정보:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Error decoding."] = "디코딩 오류입니다."
 L["Error decompressing"] = "압축 해제 오류"
 L["Error decompressing. This doesn't look like a WeakAuras import."] = "압축을 푸는 중 오류가 발생했습니다. WeakAuras 가져오기 문자열이 아닙니다."
@@ -725,7 +725,7 @@ L["Icon Function"] = "아이콘 함수"
 L["Icon Function (fallback state)"] = "Icon 함수 (고장 대체 상태)"
 L["Id"] = "ID"
 L["ID"] = "ID"
-L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/weakauras!"] = "더 많은 도움이 필요하다면 GitHub에서 티켓을 열거나 저희 Discord (https://discord.gg/weakauras)를 방문해 주세요!"
+L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/UXSc7nt!"] = "더 많은 도움이 필요하다면 GitHub에서 티켓을 열거나 저희 Discord (https://discord.gg/UXSc7nt)를 방문해 주세요!"
 --[[Translation missing --]]
 L["Ignis the Furnace Master"] = "Ignis the Furnace Master"
 L["Ignore Dead"] = "죽음 무시"
@@ -1301,8 +1301,8 @@ L["Second Value of Tooltip Text"] = "툴팁 텍스트의 두번째 값"
 L["Secondary Stats"] = "2차 능력치"
 L["Seconds"] = "초"
 L[ [=[Secure frame detected. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=[보안 프레임이 감지됐습니다. 자세한 정보:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=[보안 프레임이 감지됐습니다. 자세한 정보:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Select Frame"] = "프레임 선택"
 L["Select the type of timer to filter"] = "필터링할 타이머 유형을 선택합니다"
 L["Selection Mode"] = "선택 모드"
@@ -1667,7 +1667,7 @@ L["Warning: Full Scan auras checking for both name and spell id can't be convert
 L["Warning: Name info is now available via %affected, %unaffected. Number of affected group members via %unitCount. Some options behave differently now. This is not automatically adjusted."] = "경고: 이제부터 %affected, %unaffected를 통해 이름 정보를 사용할 수 있습니다. 오라에 걸린 그룹원 수는 %unitCount를 사용합니다. 일부 옵션이 지금부터 다르게 작용합니다. 이것은 자동으로 조정되지 않습니다."
 L["Warning: Tooltip values are now available via %tooltip1, %tooltip2, %tooltip3 instead of %s. This is not automatically adjusted."] = "경고: 툴팁 값은 이제 %s 대신 %tooltip1, %tooltip2, %tooltip3으로 사용할 수 있습니다. 이것은 자동으로 조정되지 않습니다."
 L["WeakAuras Built-In (63:42 | 3:07 | 10 | 2.4)"] = "WeakAuras 내장 (63:42 | 3:07 | 10 | 2.4)"
-L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."] = "WeakAuras에서 빈 설정이 감지되었습니다. 예상치 못한 상황이라면 https://discord.gg/weakauras에서 도움을 요청해 주세요."
+L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."] = "WeakAuras에서 빈 설정이 감지되었습니다. 예상치 못한 상황이라면 https://discord.gg/UXSc7nt에서 도움을 요청해 주세요."
 L[ [=[WeakAuras has detected that it has been downgraded.
 Your saved auras may no longer work properly.
 Would you like to run the |cffff0000EXPERIMENTAL|r repair tool? This will overwrite any changes you have made since the last database upgrade.

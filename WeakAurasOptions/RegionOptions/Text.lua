@@ -151,7 +151,7 @@ local function createOptions(id, data)
       values = OptionsPrivate.Private.font_flags,
       desc = function()
         if data.outline == "SLUG" or data.outline == "OUTLINE|SLUG" then
-          return OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."])
+          return OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."])
         end
       end,
     },
@@ -239,7 +239,7 @@ local function createOptions(id, data)
       type = "toggle",
       width = WeakAuras.normalWidth - indentWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Smooth Font"]),
-      desc = OptionsPrivate.AddCompatibilityNote(L["Smooths text height, preventing it from snapping to the nearest whole number when scaled."], nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote(L["Smooths text height, preventing it from snapping to the nearest whole number when scaled."], nil, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       order = 48.2,
       hidden = hiddenFontExtra
     },
@@ -391,7 +391,7 @@ local function createOptions(id, data)
     },
   };
 
-  OptionsPrivate.commonOptions.AddCodeOption(options, data, L["Custom Function"], "customText", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#custom-text",
+  OptionsPrivate.commonOptions.AddCodeOption(options, data, L["Custom Function"], "customText", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#custom-text",
                           37, hideCustomTextOption, {"customText"}, false);
 
   -- Add Text Format Options

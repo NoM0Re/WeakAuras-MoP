@@ -388,30 +388,15 @@ local versionStringFromToc = GetAddOnMetadata("WeakAuras", "Version")
 local versionString = versionStringFromToc
 local buildTime = "@build-time@"
 buildTime = buildTime ~= ("@" .. "build-time" .. "@") and buildTime or "2026" .. "05" .. "31" .. "17" .. "12" .. "00"
-local isAwesomeEnabled = C_VoiceChat and C_VoiceChat.SpeakText and 2 -- TTS available
-                        or C_NamePlate and C_NamePlate.GetNamePlateForUnit and 1 -- Nameplates available
-                        or false
-local isDBMRegistered = (DBM and type(DBM.Revision) == "number" and DBM.Revision >= 20250929200404) and true or false
 
 WeakAuras.versionString = versionString
 WeakAuras.buildTime = buildTime
 WeakAuras.newFeatureString = "|TInterface\\OptionsFrame\\UI-OptionsFrame-NewFeatureIcon:0|t"
-WeakAuras.BuildInfo = select(4, GetBuildInfo())
+local interface = select(4, GetBuildInfo())
+WeakAuras.BuildInfo = interface
 
-function WeakAuras.IsAwesomeEnabled()
-  return isAwesomeEnabled
-end
-
-function WeakAuras.IsDBMRegistered()
-  return isDBMRegistered
-end
-
-function WeakAuras.IsCorrectVersion()
-  return true
-end
-
-function WeakAuras.IsWrath()
-  return true
+function WeakAuras.IsMists()
+  return interface == 50400
 end
 
 ---@param ... string
@@ -442,10 +427,6 @@ do
     "LibDBIcon-1.0",
     "LibGetFrame-1.0",
     "LibSerialize",
-    "LibGroupTalents-1.0",
-    "LibResComm-1.0",
-    "LibHealComm-4.0",
-    "SpecializedAbsorbs-1.0",
   }
   for _, lib in ipairs(StandAloneLibs) do
     if not lib then

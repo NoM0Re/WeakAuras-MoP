@@ -515,7 +515,7 @@ else -- Asian locales use different number abbreviations
 end
 
 local NUMBER_ABBREVIATION_DATA
-if locale ~= "zhCN" or locale ~= "zhTW" or locale ~= "koKR" then -- Asian locales use different number abbreviations
+if locale ~= "zhCN" and locale ~= "zhTW" and locale ~= "koKR" then -- Asian locales use different number abbreviations
   NUMBER_ABBREVIATION_DATA = {
     -- Order these from largest to smallest
     -- (significandDivisor and fractionDivisor should multiply to be equal to breakpoint)

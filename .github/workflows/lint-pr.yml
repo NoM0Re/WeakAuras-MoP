@@ -1,8 +1,9 @@
-name: lint
+name: Lua Syntax and Locale Tests
 
 on:
   pull_request:
     paths:
+      - '.github/workflows/lint-pr.yml'
       - '**.lua'
 
 jobs:
@@ -11,7 +12,6 @@ jobs:
 
     env:
       LUA_VERSION: 5.1.5
-      LUAROCKS_VERSION: 3.13.0
 
     steps:
     - name: Checkout
@@ -26,15 +26,6 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-lua-${{ env.LUA_VERSION }}
 
-    - name: Cache LuaRocks
-      uses: actions/cache@v6
-      id: luarockscache
-      with:
-        path: .luarocks
-        key: ${{ runner.os }}-luarocks-${{ env.LUAROCKS_VERSION }}
-        restore-keys: |
-          ${{ runner.os }}-luarocks-${{ env.LUAROCKS_VERSION }}
-
     - name: Install Lua
       if: steps.luacache.outputs.cache-hit != 'true'
       run: |
@@ -45,18 +36,8 @@ jobs:
         make -j INSTALL_TOP=$GITHUB_WORKSPACE/.lua install
         rm -rf $GITHUB_WORKSPACE/lua-${{ env.LUA_VERSION }}
 
-    - name: Install LuaRocks and Luacheck
-      if: steps.luarockscache.outputs.cache-hit != 'true'
-      run: |
-        wget https://luarocks.org/releases/luarocks-${{ env.LUAROCKS_VERSION }}.tar.gz -O - | tar -xzf -
-        cd luarocks-${{ env.LUAROCKS_VERSION }}
-        ./configure --with-lua-bin=$GITHUB_WORKSPACE/.lua/bin --prefix=$GITHUB_WORKSPACE/.luarocks
-        make build
-        make install
-        PATH=$PATH:$GITHUB_WORKSPACE/.luarocks/bin
-        luarocks install luacheck
-        luarocks install lanes
-        rm -rf $GITHUB_WORKSPACE/luarocks-${{ env.LUAROCKS_VERSION }}
+    - name: Compile Lua syntax with Lua 5.1
+      run: git ls-files -z '*.lua' | xargs -0 -r -n 1 .lua/bin/luac -p
 
-    - name: Luacheck
-      run: .luarocks/bin/luacheck . -q
+    - name: Run locale cleanup tests
+      run: .lua/bin/lua .github/scripts/fix_locales/tests/test-locale-cleaner.lua

@@ -383,7 +383,7 @@ end
 local anchorers = {
   ["NAMEPLATE"] = function(data)
     return function(frames, activeRegions)
-      if not WeakAuras.IsAwesomeEnabled() and not WeakAuras.IsOptionsOpen() then
+      if not WeakAuras.IsOptionsOpen() then
         frames[WeakAuras.HiddenFrames] = frames[WeakAuras.HiddenFrames] or {}
         for _, regionData in ipairs(activeRegions) do
           tinsert(frames[WeakAuras.HiddenFrames], regionData)
@@ -401,7 +401,7 @@ local anchorers = {
             found = true
           end
         end
-        if not found and WeakAuras.IsOptionsOpen() and regionData.region.state then
+        if not found and regionData.region.state then
           Private.ensurePRDFrame()
           Private.personalRessourceDisplayFrame:anchorFrame(regionData.region.state.id, "NAMEPLATE")
           frames[Private.personalRessourceDisplayFrame] = frames[Private.personalRessourceDisplayFrame] or {}

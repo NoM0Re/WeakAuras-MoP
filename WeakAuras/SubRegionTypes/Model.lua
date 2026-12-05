@@ -26,7 +26,7 @@ local default = function(parentType)
     model_st_rz = 0,
     model_st_us = 40,
 
-    model_fileId = "Creature/Arthaslichking/arthaslichking.m2", -- "122968"
+    model_fileId = "235338",
     bar_model_attach = true
   }
 end
@@ -50,7 +50,6 @@ local properties = {
 
 local function PreShow(self)
   local data = self.data
-  -- self:SetKeepModelOnHide(true)
   self:Show()
 
   -- Adjust model
@@ -59,8 +58,7 @@ local function PreShow(self)
     WeakAuras.SetModel(self, nil, modelId)
   end
 
-  -- self:ClearTransform()
-  self:SetPosition(data.model_x, data.model_y, data.model_z);
+  self:SetPosition(data.model_z, data.model_x, data.model_y);
   self:SetFacing(rad(data.rotation))
   self:SetAlpha(self.region.alpha)
 end
@@ -71,7 +69,6 @@ local function CreateModel()
   return model
 end
 
--- Keep the two model apis separate
 local pool = CreateObjectPool(CreateModel)
 
 local function AcquireModel(region, data)
@@ -106,7 +103,6 @@ local function AcquireModel(region, data)
   model:SetPoint("BOTTOMRIGHT", anchor ,"BOTTOMRIGHT", extra_width/2, -extra_height/2)
 
   model:SetParent(region)
-  -- model:SetKeepModelOnHide(true)
   model:Show()
 
   -- Adjust model
@@ -115,14 +111,12 @@ local function AcquireModel(region, data)
     WeakAuras.SetModel(model, nil, modelId)
   end
 
-  -- model:ClearTransform()
-  model:SetPosition(data.model_x, data.model_y, data.model_z);
+  model:SetPosition(data.model_z, data.model_x, data.model_y);
   model:SetFacing(rad(data.rotation))
   return model
 end
 
 local function ReleaseModel(model)
-  -- model:SetKeepModelOnHide(false)
   model:Hide()
   pool:Release(model)
   Private.barmodels[model] = nil

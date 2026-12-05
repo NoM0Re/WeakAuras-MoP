@@ -28,8 +28,8 @@ Notes:
   * Other WeakAuras addon code (for example WeakAurasTemplates) is also scanned
     so a shared key is never removed while another bundled addon still uses it.
   * Locale files named zLocales*.lua are detected but never modified.
-  * Matching upstream repository and Discord references are rewritten to this
-    port's repository and Discord references.
+  * Upstream and WotLK links are updated in retained locale values. Older
+    locale keys are migrated when addon code uses the corresponding MoP key.
   * Dynamic L[...] lookups are reported as warnings because static analysis
     cannot determine their runtime keys.
   * Existing whitespace, indentation, line endings, and entry order are kept.

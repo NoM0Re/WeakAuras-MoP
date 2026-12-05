@@ -1724,7 +1724,7 @@ function OptionsPrivate.OpenModelPicker(baseObject, path)
     if not(loaded) then
       reason = string.lower("|cffff2020" .. _G["ADDON_" .. reason] .. "|r.")
       WeakAuras.prettyPrint(string.format(L["ModelPaths could not be loaded, the addon is %s"], reason));
-      WeakAuras.ModelPaths = {};
+      return
     end
     OptionsPrivate.ModelPicker(frame).modelTree:SetTree(WeakAuras.ModelPaths)
   end

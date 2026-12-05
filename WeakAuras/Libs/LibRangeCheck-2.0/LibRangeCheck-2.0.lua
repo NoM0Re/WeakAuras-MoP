@@ -437,7 +437,7 @@ end
 local function findSpellIdx(spellName)
     local i = 1
     while true do
-        local spell, rank = GetSpellName(i, BOOKTYPE_SPELL)
+        local spell = GetSpellBookItemName(i, BOOKTYPE_SPELL)
         if not spell then return nil end
         if spell == spellName then return i end
         i = i + 1

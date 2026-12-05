@@ -8,6 +8,42 @@ local AddonName = ...
 local Private = select(2, ...)
 local L = WeakAuras.L
 
+local function MigrateModelPath(data)
+  local modelPath = data.model_path
+  if not modelPath then
+    return
+  end
+
+  local fileId = tonumber(data.model_fileId)
+  if not data.model_fileId or fileId then
+    -- Older ports saved a path alongside a default or obsolete FileDataID.
+    local pathByID
+    if fileId and type(modelPath) == "string" and not data.modelIsUnit and not data.modelDisplayInfo then
+      pathByID = Private.GetModelPathByID(fileId)
+    end
+    if not pathByID or pathByID ~= modelPath:lower():gsub("/", "\\") then
+      data.model_fileId = modelPath
+    end
+    data.model_path = nil
+  end
+end
+
+local function NormalizeCreatureFamilyID(familyID)
+  return Private.creatureFamilyAliases[tonumber(familyID)] or familyID
+end
+
+local function MigrateCreatureFamilyCondition(check, triggers)
+  if check.variable == "creatureFamilyIndex" then
+    local triggerData = triggers and triggers[check.trigger]
+    if triggerData and triggerData.trigger and triggerData.trigger.event == "Unit Characteristics" then
+      check.value = NormalizeCreatureFamilyID(check.value)
+    end
+  end
+  for _, subcheck in ipairs(check.checks or {}) do
+    MigrateCreatureFamilyCondition(subcheck, triggers)
+  end
+end
+
 -- Takes as input a table of display data and attempts to update it to be compatible with the current version
 --- Modernizes the aura data
 ---@param data auraData
@@ -305,19 +341,6 @@ function Private.Modernize(data, oldSnapshot)
   end
 
   -- Version 18 was a migration for stance/form trigger, but deleted later because of migration issue
-
-  -- Version 19 were introduced in July 2019 in BfA
-  if WeakAuras.IsAwesomeEnabled() then
-    if data.internalVersion < 19 then
-      if data.triggers then
-        for triggerId, triggerData in ipairs(data.triggers) do
-          if triggerData.trigger.type == "status" and triggerData.trigger.event == "Cast" and triggerData.trigger.unit == "multi" then
-            triggerData.trigger.unit = "nameplate"
-          end
-        end
-      end
-    end
-  end
 
   -- Version 20 was introduced July 2019 in BfA
   if data.internalVersion < 20 then
@@ -2320,26 +2343,6 @@ function Private.Modernize(data, oldSnapshot)
     end
   end
 
-  if data.internalVersion < 88 then
-    for _, triggerData in ipairs(data.triggers) do
-      local trigger = triggerData.trigger
-      if trigger and trigger.event == "Talent Known" and trigger.talent then
-        if trigger.use_talent and trigger.talent.single then
-          trigger.talent.multi = {}
-          trigger.talent.multi[trigger.talent.single] = false
-          trigger.use_talent = false
-        end
-        if trigger.use_inverse and trigger.talent.multi then
-          for talentIndex in pairs(trigger.talent.multi) do
-            trigger.talent.multi[talentIndex] = false
-          end
-        end
-        trigger.talent.single = nil
-        trigger.use_inverse = nil
-      end
-    end
-  end
-
   if data.internalVersion < 89 then
     data.information.showNilIsFalse = true
   end
@@ -2349,27 +2352,13 @@ function Private.Modernize(data, oldSnapshot)
       data.toolTipArea = "ICON"
     end
 
-    -- Migrate model_path to model_fileId for model region
-    if data.model_path and (not data.model_fileId or type(data.model_fileId) == "number" or (type(data.model_fileId) == "string" and tonumber(data.model_fileId) ~= nil)) then
-      data.model_fileId = data.model_path
-      data.model_path = nil
-    end
+    MigrateModelPath(data)
 
     if data.subRegions then
       for index, subRegionData in ipairs(data.subRegions) do
         -- Migrate submodel fields
         if subRegionData.type == "submodel" then
-          if
-            subRegionData.model_path
-            and (
-              not subRegionData.model_fileId
-              or type(subRegionData.model_fileId) == "number"
-              or (type(subRegionData.model_fileId) == "string" and tonumber(subRegionData.model_fileId) ~= nil)
-            )
-          then
-            subRegionData.model_fileId = subRegionData.model_path
-            subRegionData.model_path = nil
-          end
+          MigrateModelPath(subRegionData)
           if subRegionData.bar_model_clip ~= nil then
             subRegionData.bar_model_attach = subRegionData.bar_model_clip
             subRegionData.bar_model_clip = nil
@@ -2404,6 +2393,100 @@ function Private.Modernize(data, oldSnapshot)
         data.load.use_zoneIds = data.load.use_zoneId
         data.load.use_zoneId = nil
       end
+    end
+  end
+
+  for _, triggerData in ipairs(data.triggers or {}) do
+    local trigger = triggerData.trigger
+    if trigger and trigger.event == "Currency" and tonumber(trigger.currencyId) == 43308 then
+      trigger.currencyId = 392
+    end
+    if trigger and trigger.event == "Unit Characteristics" and type(trigger.creatureFamilyIndex) == "table" then
+      local families = trigger.creatureFamilyIndex
+      families.single = NormalizeCreatureFamilyID(families.single)
+      if type(families.multi) == "table" then
+        for alias, canonical in pairs(Private.creatureFamilyAliases) do
+          for _, key in ipairs({ alias, tostring(alias) }) do
+            if families.multi[key] ~= nil then
+              if families.multi[canonical] == nil then
+                families.multi[canonical] = families.multi[key]
+              end
+              families.multi[key] = nil
+            end
+          end
+        end
+      end
+    end
+    if trigger and trigger.event == "Talent Available" then
+      -- The 3.6 port checked availability as well as selection and matched any slot.
+      trigger.event = "Talent Known"
+      trigger.type = "unit"
+      trigger.legacyTalentAvailability = trigger.use_talent == true and "single" or true
+      if trigger.use_talent == false and trigger.talent and trigger.talent.multi then
+        for slot in pairs(trigger.talent.multi) do
+          trigger.talent.multi[slot] = true
+        end
+      end
+    end
+    if trigger and trigger.event == "Talent Known" and trigger.use_talent == true and trigger.talent then
+      -- The MoP widget requires positive tri-state entries for old single positions.
+      local slot = trigger.talent.single
+      if slot then
+        trigger.talent.multi = { [slot] = true }
+        trigger.talent.single = nil
+        trigger.use_talent = false
+      end
+    end
+  end
+
+  for _, condition in ipairs(data.conditions or {}) do
+    if condition.check then
+      MigrateCreatureFamilyCondition(condition.check, data.triggers)
+    end
+  end
+
+  if data.internalVersion == 44 and data.load then
+    local load = data.load
+    -- The original 5.4.8 port stored the specialization's index within its class.
+    if load.use_spec ~= nil then
+      local spec = load.spec
+      if type(spec) == "number" then
+        spec = { single = spec }
+      end
+      if type(spec) == "table" then
+        local selected = {}
+        local classSpecs = load.class_and_spec
+        local class = load.class
+        for classFile, classId in pairs(WeakAuras.class_ids) do
+          local matchesClass = load.use_class == nil
+                            or class and (load.use_class == true and class.single == classFile
+                            or load.use_class == false and class.multi and class.multi[classFile] ~= nil)
+          if matchesClass then
+            for index = 1, GetNumSpecializationsForClassID(classId) do
+              local matchesOld = load.use_spec == true and tonumber(spec.single) == index
+                              or load.use_spec == false and spec.multi and spec.multi[index] ~= nil
+              if matchesOld then
+                local specId = GetSpecializationInfoForClassID(classId, index)
+                if specId and (load.use_class_and_spec == nil
+                    or classSpecs and (load.use_class_and_spec == true and tonumber(classSpecs.single) == specId
+                    or load.use_class_and_spec == false and classSpecs.multi and classSpecs.multi[specId])) then
+                  selected[specId] = true
+                end
+              end
+            end
+          end
+        end
+        load.use_class_and_spec = false
+        load.class_and_spec = { multi = selected }
+      end
+      load.use_spec = nil
+      load.spec = nil
+    end
+
+    -- Old load options required each selected talent group; current options
+    -- match any group. Keep the old conjunction for saved MoP auras.
+    if load.use_talent ~= nil or load.use_talent2 ~= nil or load.use_talent3 ~= nil then
+      load.legacyTalentLoad = true
     end
   end
 

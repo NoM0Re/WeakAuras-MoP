@@ -135,18 +135,16 @@ local function ConstructModelPicker(frame)
     modelPickerRotation.frame:SetPoint("bottomright", frame, "bottomleft", 45 + (4 * sliderWidth), 43);
   end);
   group:SetLayout("fill");
-  modelTree:SetTree(WeakAuras.ModelPaths);
-  modelTree:SetCallback("OnGroupSelected", function(self, event, value, fileId)
-    local path = string.gsub(value, "\001", "/");
-    if(string.lower(string.sub(path, -3, -1)) == ".m2") then
-      group:Pick(fileId or path);
+  modelTree:SetTree(WeakAuras.ModelPaths or {});
+  modelTree:SetCallback("OnGroupSelected", function(_, _, _, fileId)
+    if fileId then
+      group:Pick(fileId)
     end
   end);
   group:AddChild(modelTree);
 
   local model = CreateFrame("PlayerModel", nil, group.content);
   model:SetFrameLevel(group.content:GetFrameLevel() + 1)
-  -- model.SetTransformFixed = OptionsPrivate.Private.ModelSetTransformFixed
   model:SetAllPoints(modelTree.content);
   model:SetFrameStrata("FULLSCREEN");
   group.model = model;
@@ -203,8 +201,7 @@ local function ConstructModelPicker(frame)
       WeakAuras.SetModel(self.model, nil, self.selectedValues.model_fileId)
     end
 
-    -- self.model:ClearTransform();
-    self.model:SetPosition(self.selectedValues.model_x, self.selectedValues.model_y, self.selectedValues.model_z);
+    self.model:SetPosition(self.selectedValues.model_z, self.selectedValues.model_x, self.selectedValues.model_y);
     self.model:SetFacing(rad(self.selectedValues.rotation));
 
     for child in OptionsPrivate.Private.TraverseLeafsOrAura(self.baseObject) do
@@ -224,7 +221,7 @@ local function ConstructModelPicker(frame)
     self.path = path
     self.selectedValues = {}
 
-    self.selectedValues.model_fileId = GetAll(baseObject, path, "model_fileId", "Creature/Arthaslichking/arthaslichking.m2")
+    self.selectedValues.model_fileId = GetAll(baseObject, path, "model_fileId", "122968")
 
     WeakAuras.SetModel(self.model, nil, self.selectedValues.model_fileId)
 
@@ -232,9 +229,9 @@ local function ConstructModelPicker(frame)
     self.selectedValues.model_y = GetAll(baseObject, path, "model_y", 0)
     self.selectedValues.model_z = GetAll(baseObject, path, "model_z", 0)
     self.selectedValues.rotation = GetAll(baseObject, path, "rotation", 0)
+    self.model:SetPortraitZoom(GetAll(baseObject, path, "portraitZoom", false) and 1 or 0)
 
-    -- self.model:ClearTransform();
-    self.model:SetPosition(self.selectedValues.model_x, self.selectedValues.model_y, self.selectedValues.model_z);
+    self.model:SetPosition(self.selectedValues.model_z, self.selectedValues.model_x, self.selectedValues.model_y);
     self.model:SetFacing(rad(self.selectedValues.rotation));
     modelPickerZ:SetValue(self.selectedValues.model_z);
     modelPickerZ.editbox:SetText(("%.2f"):format(self.selectedValues.model_z));

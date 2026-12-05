@@ -1,7 +1,7 @@
 if not WeakAuras.IsLibsOK() then return end
 
 ---@type string
-local AddonName = ...
+local addon = ...
 ---@class Private
 local Private = select(2, ...)
 

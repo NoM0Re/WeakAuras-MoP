@@ -565,7 +565,9 @@ local function modify(parent, region, data)
 
   function region:SetCooldownEdge(cooldownEdge)
     region.cooldownEdge = cooldownEdge;
-    cooldown:SetDrawEdge(cooldownEdge);
+    if cooldown.SetDrawEdge then
+      cooldown:SetDrawEdge(cooldownEdge)
+    end
   end
 
   region:SetCooldownEdge(data.cooldownEdge)

@@ -78,7 +78,7 @@ local unpack,type,pairs,wipe = unpack,type,pairs,wipe
 local strlower = string.lower
 local assert,loadstring,rawset,tconcat = assert,loadstring,rawset,table.concat
 local select = select
-local UnitInRaid,GetNumPartyMembers = UnitInRaid,GetNumPartyMembers
+local UnitInRaid,GetNumSubgroupMembers = UnitInRaid,GetNumSubgroupMembers
 
 
 -----------------------------------------------------------------------
@@ -410,7 +410,7 @@ local function GetGroupSendResult(chattype)
 	local lowerDest = strlower(chattype or "")
 	if lowerDest == "raid" and not UnitInRaid("player") then
 		return SendAddonMessageResult.NotInGroup
-	elseif lowerDest == "party" and GetNumPartyMembers() == 0 then
+	elseif lowerDest == "party" and GetNumSubgroupMembers() == 0 then
 		return SendAddonMessageResult.NotInGroup
 	end
 end

@@ -12,14 +12,14 @@ local pairs = pairs
 
 -- WoW APIs
 local _G = _G
-local PlaySound, CreateFrame, UIParent = PlaySound, CreateFrame, UIParent
+local PlaySoundKitID, CreateFrame, UIParent = PlaySoundKitID, CreateFrame, UIParent
 
 --[[-----------------------------------------------------------------------------
 Scripts
 -------------------------------------------------------------------------------]]
 local function Button_OnClick(frame, ...)
   AceGUI:ClearFocus()
-  PlaySound(852) -- SOUNDKIT.IG_MAINMENU_OPTION
+  PlaySoundKitID(852) -- SOUNDKIT.IG_MAINMENU_OPTION
   frame.obj:Fire("OnClick", ...)
 end
 

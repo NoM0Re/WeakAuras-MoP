@@ -108,6 +108,46 @@ local function setValue(trigger, field, value, multiEntry, entryNumber)
   end
 end
 
+local function LegacyTalentLoadOption(arg)
+  local option = OptionsPrivate.Mixin({}, arg)
+  option.display = arg.name == "talent" and L["Talent"] or L["And Talent"]
+  option.control = nil
+  option.multiNoSingle = nil
+  option.multiTristate = nil
+  option.multiUseControlWhenFalse = nil
+  option.extraOption = {
+    display = "",
+    values = {
+      [1] = L["Talent Selected"],
+      [3] = L["Talent |cFFFF0000Not|r Selected"],
+    },
+  }
+  if arg.name == "talent2" then
+    option.hidden = function(load)
+      return load.use_talent == nil and load.use_talent2 == nil
+    end
+  elseif arg.name == "talent3" then
+    option.hidden = function(load)
+      return (load.use_talent == nil or load.use_talent2 == nil) and load.use_talent3 == nil
+    end
+  else
+    option.hidden = nil
+  end
+  option.values = function(load)
+    return function()
+      local talents = arg.values(load)()
+      local names = {}
+      for index = 1, 18 do
+        local talent = talents and talents[index]
+        local name = talent and GetSpellInfo(talent[4])
+        names[index] = name or ("%s %d-%d"):format(L["Talent"], math.ceil(index / 3), (index - 1) % 3 + 1)
+      end
+      return names
+    end
+  end
+  return option
+end
+
 function OptionsPrivate.ConstructOptions(prototype, data, startorder, triggernum, triggertype)
   local trigger
   -- For load options only the hidden property counts, but for the generic trigger
@@ -127,7 +167,9 @@ function OptionsPrivate.ConstructOptions(prototype, data, startorder, triggernum
 
   local isCollapsedFunctions;
   local positionsForCollapseAnchor = {}
-  for index, arg in pairs(prototype.args) do
+  for index, protoArg in pairs(prototype.args) do
+    local legacyTalent = triggertype == "load" and trigger.legacyTalentLoad and protoArg.orConjunctionGroup == "talent"
+    local arg = legacyTalent and LegacyTalentLoadOption(protoArg) or protoArg
     local hidden = nil;
     if(type(arg.sortOrder) == "function") then
       arg.sortOrder = arg.sortOrder()
@@ -938,7 +980,11 @@ function OptionsPrivate.ConstructOptions(prototype, data, startorder, triggernum
               width = WeakAuras.normalWidth,
               hidden = disabled or function() return (type(hidden) == "function" and hidden(trigger)) or (type(hidden) ~= "function" and hidden) or trigger["use_"..realname] ~= false; end,
               get = function(info, v)
-                return trigger[realname .. "_extraOption"] or 0
+                local value = trigger[realname .. "_extraOption"]
+                if legacyTalent then
+                  return (value == 2 or value == 3) and 3 or 1
+                end
+                return value or 0
               end,
               set = function(info, v)
                 trigger[realname .. "_extraOption"] = v
@@ -965,7 +1011,11 @@ function OptionsPrivate.ConstructOptions(prototype, data, startorder, triggernum
                   v = arg.multiConvertKey(trigger, v)
                 end
                 if v then
-                  return trigger[realname].multi[v];
+                  local value = trigger[realname].multi[v]
+                  if legacyTalent then
+                    return value ~= nil
+                  end
+                  return value
                 end
               end
             end,
@@ -976,7 +1026,9 @@ function OptionsPrivate.ConstructOptions(prototype, data, startorder, triggernum
               if v then
                 trigger[realname] = trigger[realname] or {}
                 trigger[realname].multi = trigger[realname].multi or {};
-                if (calledFromSetAll or arg.multiTristate) then
+                if legacyTalent then
+                  trigger[realname].multi[v] = calledFromSetAll and true or nil
+                elseif (calledFromSetAll or arg.multiTristate) then
                   trigger[realname].multi[v] = calledFromSetAll;
                 elseif(trigger[realname].multi[v]) then
                   trigger[realname].multi[v] = nil;

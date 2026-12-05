@@ -220,7 +220,7 @@ local function descIfNoValue2WithCompatibilityNote(data, object, variable, subva
   if check then
     return desc
   end
-  return OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."])
+  return OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."])
 end
 
 local function filterUsedProperties(indexToProperty, allDisplays, usedProperties, ownProperty)
@@ -901,8 +901,8 @@ local function addControlsForChange(args, order, data, conditionVariable, totalA
       desc = function()
         local desc = descIfNoValue2(data, conditions[i].changes[j], "value", "message_type", propertyType, OptionsPrivate.Private.send_chat_message_types) or ""
         local messageType = type(conditions[i].changes[j].value) == "table" and conditions[i].changes[j].value.message_type
-        if messageType == "TTS" and WeakAuras.IsAwesomeEnabled() ~= 2 then
-          desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Text-to-speech requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+        if messageType == "TTS" then
+          desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Text-to-speech is unavailable in WoW 5.4.8."])
         end
         return desc
       end,
@@ -1035,26 +1035,6 @@ local function addControlsForChange(args, order, data, conditionVariable, totalA
       hidden = function()
         return not anyMessageType("WHISPER");
       end
-    }
-    order = order + 1;
-
-    args["condition" .. i .. "value" .. j .. "message voice"] = {
-      type = "execute",
-      name = L["Voice Settings"],
-      order = order,
-      width = WeakAuras.normalWidth,
-      func = function()
-        if AwesomeCVar and AwesomeCVar.ToggleFrame then
-          AwesomeCVar:ToggleFrame("Text to Speech")
-        end
-      end,
-      desc = IsAddOnLoaded("AwesomeCVar") and L["Open the Voice Chat settings to configure the TTS."]
-              or L["Install AwesomeCVar to open the Voice Chat settings."],
-      set = setValueComplex("message_voice"),
-      disabled = function() return WeakAuras.IsAwesomeEnabled() ~= 2 end,
-      hidden = function()
-        return not anyMessageType("TTS");
-      end,
     }
     order = order + 1;
 
@@ -1199,9 +1179,9 @@ local function addControlsForChange(args, order, data, conditionVariable, totalA
                   local changeIndex = reference.changeIndex;
                   multipath[id] = {"conditions", conditionIndex, "changes", changeIndex, "value", "custom"};
                 end
-                OptionsPrivate.OpenTextEditor(data, multipath, nil, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#chat-message---custom-code-1");
+                OptionsPrivate.OpenTextEditor(data, multipath, nil, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#chat-message---custom-code-1");
               else
-                OptionsPrivate.OpenTextEditor(data, {"conditions", i, "changes", j, "value", "custom"}, nil, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#chat-message---custom-code-1");
+                OptionsPrivate.OpenTextEditor(data, {"conditions", i, "changes", j, "value", "custom"}, nil, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#chat-message---custom-code-1");
               end
             end
           }
@@ -1278,10 +1258,10 @@ local function addControlsForChange(args, order, data, conditionVariable, totalA
                   childData.conditions[conditionIndex].changes[changeIndex].value = childData.conditions[conditionIndex].changes[changeIndex].value or {};
                   multipath[id] = {"conditions", conditionIndex, "changes", changeIndex, "value", "custom"};
                 end
-                OptionsPrivate.OpenTextEditor(data, multipath, true, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#run-custom-code");
+                OptionsPrivate.OpenTextEditor(data, multipath, true, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#run-custom-code");
               else
                 data.conditions[i].changes[j].value = data.conditions[i].changes[j].value or {};
-                OptionsPrivate.OpenTextEditor(data, {"conditions", i, "changes", j, "value", "custom"}, true, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#run-custom-code");
+                OptionsPrivate.OpenTextEditor(data, {"conditions", i, "changes", j, "value", "custom"}, true, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#run-custom-code");
               end
             end
           }
@@ -1372,8 +1352,8 @@ local function addControlsForChange(args, order, data, conditionVariable, totalA
       desc = function()
         local desc = descIfNoValue2(data, conditions[i].changes[j], "value", "glow_frame_type", propertyType, OptionsPrivate.Private.glow_frame_types) or ""
         local glowFrameType = type(conditions[i].changes[j].value) == "table" and conditions[i].changes[j].value.glow_frame_type
-        if glowFrameType == "NAMEPLATE" and not WeakAuras.IsAwesomeEnabled() then
-          desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+        if glowFrameType == "NAMEPLATE" then
+          desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring is unavailable in WoW 5.4.8."])
         end
         return desc
       end,
@@ -2159,11 +2139,11 @@ local function addControlsForIfLine(args, order, data, conditionVariable, totalA
         order = order,
         values = {
           group = L["Group player(s) found"],
-          enemies = OptionsPrivate.SetOptionTextDisabled(L["Enemy nameplate(s) found"], WeakAuras.IsAwesomeEnabled())
+          enemies = OptionsPrivate.SetOptionTextDisabled(L["Enemy nameplate(s) found"])
         },
         desc = function()
-          return check.type == "enemies" and not WeakAuras.IsAwesomeEnabled()
-            and OptionsPrivate.AddCompatibilityNote(nil, false, L["|cFFff0000Note:|r Nameplate units require Awesome WotLK and are kept only for compatibility.\nThey have no effect without Awesome WotLK."])
+          return check.type == "enemies"
+            and L["|cFFff0000Note:|r Nameplate units are unavailable in WoW 5.4.8."]
             or descIfNoValue(data, conditions[i].check, "type", currentConditionTemplate.type)
         end,
         get = function()
@@ -2243,7 +2223,7 @@ local function addControlsForIfLine(args, order, data, conditionVariable, totalA
                     end
                     tinsert(multipath[id], "value")
                   end
-                  OptionsPrivate.OpenTextEditor(data, multipath, nil, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#custom-check");
+                  OptionsPrivate.OpenTextEditor(data, multipath, nil, true, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#custom-check");
                 else
                   local fullPath = { "conditions", i, "check" }
                   for _, v in ipairs(path) do
@@ -2252,7 +2232,7 @@ local function addControlsForIfLine(args, order, data, conditionVariable, totalA
                   end
                   tinsert(fullPath, "value")
 
-                  OptionsPrivate.OpenTextEditor(data, fullPath, nil, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#custom-check");
+                  OptionsPrivate.OpenTextEditor(data, fullPath, nil, nil, nil, nil, "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#custom-check");
                 end
               end
             }
@@ -2369,7 +2349,7 @@ local function addControlsForCondition(args, order, data, conditionVariable, tot
     type = "execute",
     name = GetConditionTitle(conditions[i].changes, i, allProperties),
     order = order,
-    width = WeakAuras.doubleWidth - 0.6,
+    width = WeakAuras.doubleWidth - 0.75,
     func = function()
       if data.controlledChildren then
         for id, reference in pairs(conditions[i].check.references) do
@@ -2531,6 +2511,25 @@ local function addControlsForCondition(args, order, data, conditionVariable, tot
     control = "WeakAurasIcon"
   };
   order = order + 1;
+
+  args["condition" .. i .. "copy"] = {
+    type = "execute",
+    name = L["Copy"],
+    order = order,
+    disabled = data.controlledChildren ~= nil,
+    func = function()
+      OptionsPrivate.clipboard = {
+        type = "condition",
+        data = CopyTable(conditions[i])
+      }
+    end,
+    width = 0.15,
+    image = "Interface\\AddOns\\WeakAuras\\Media\\Textures\\copy",
+    imageWidth = 24,
+    imageHeight = 24,
+    control = "WeakAurasIcon"
+  }
+  order = order + 1
 
   args["condition" .. i .. "delete"] = {
     type = "execute",
@@ -3199,6 +3198,37 @@ function OptionsPrivate.GetConditionOptions(data)
     end
   }
   order = order + 1;
+
+  args["pasteCondition"] = {
+    type = "execute",
+    width = WeakAuras.normalWidth,
+    name = L["Paste Condition"],
+    order = order,
+    hidden = function()
+      return not OptionsPrivate.clipboard or OptionsPrivate.clipboard.type ~= "condition"
+    end,
+    func = function()
+      local records = {}
+      for child in OptionsPrivate.Private.TraverseLeafsOrAura(data) do
+        local conditionIndex = #child[conditionVariable] + 1
+        local newCondition = CopyTable(OptionsPrivate.clipboard.data)
+        if conditionIndex == 1 and newCondition.linked then
+          newCondition.linked = false
+        end
+        OptionsPrivate.SetCollapsed(child.id, "condition", conditionIndex, false)
+        tinsert(records, {
+          uid = child.uid,
+          actionType = "insert",
+          path = {conditionVariable},
+          payload = {
+            index = conditionIndex,
+            value = newCondition
+          }
+        })
+      end
+      OptionsPrivate.Private.TimeMachine:AppendMany(records)
+    end
+  }
 
   return options;
 end

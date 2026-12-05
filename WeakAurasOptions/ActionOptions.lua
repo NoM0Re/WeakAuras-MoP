@@ -142,8 +142,8 @@ function OptionsPrivate.GetActionOptions(data)
         width = WeakAuras.normalWidth,
         name = L["Message Type"],
         desc = function()
-          return data.actions.start.message_type == "TTS" and WeakAuras.IsAwesomeEnabled() ~= 2
-            and OptionsPrivate.AddCompatibilityNote(nil, false, L["|cFFff0000Note:|r Text-to-speech requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+          return data.actions.start.message_type == "TTS"
+            and L["|cFFff0000Note:|r Text-to-speech is unavailable in WoW 5.4.8."]
             or nil
         end,
         order = 2,
@@ -261,21 +261,6 @@ function OptionsPrivate.GetActionOptions(data)
         name = "",
         order = 3.19,
         image = function() return "", 0, 0 end,
-        hidden = function() return data.actions.start.message_type ~= "TTS" end,
-      },
-      start_message_tts_settings = {
-        type = "execute",
-        width = WeakAuras.normalWidth,
-        func = function()
-          if AwesomeCVar and AwesomeCVar.ToggleFrame then
-            AwesomeCVar:ToggleFrame("Text to Speech")
-          end
-        end,
-        desc = IsAddOnLoaded("AwesomeCVar") and L["Open the Voice Chat settings to configure the TTS."]
-                or L["Install AwesomeCVar to open the Voice Chat settings."],
-        name = L["Voice Settings"],
-        order = 3.2,
-        disabled = function() return WeakAuras.IsAwesomeEnabled() ~= 2 or not data.actions.start.do_message end,
         hidden = function() return data.actions.start.message_type ~= "TTS" end,
       },
       start_message = {
@@ -408,8 +393,8 @@ function OptionsPrivate.GetActionOptions(data)
             or data.actions.start.glow_frame_type == "NAMEPLATE"
           )
           and L["Require unit from trigger"] or nil
-          if data.actions.start.glow_frame_type == "NAMEPLATE" and not WeakAuras.IsAwesomeEnabled() then
-            desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+          if data.actions.start.glow_frame_type == "NAMEPLATE" then
+            desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring is unavailable in WoW 5.4.8."])
           end
           return desc
         end,
@@ -697,8 +682,8 @@ function OptionsPrivate.GetActionOptions(data)
         width = WeakAuras.normalWidth,
         name = L["Message Type"],
         desc = function()
-          return data.actions.finish.message_type == "TTS" and WeakAuras.IsAwesomeEnabled() ~= 2
-            and OptionsPrivate.AddCompatibilityNote(nil, false, L["|cFFff0000Note:|r Text-to-speech requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+          return data.actions.finish.message_type == "TTS"
+            and L["|cFFff0000Note:|r Text-to-speech is unavailable in WoW 5.4.8."]
             or nil
         end,
         order = 22,
@@ -818,21 +803,6 @@ function OptionsPrivate.GetActionOptions(data)
         image = function() return "", 0, 0 end,
         hidden = function() return data.actions.finish.message_type ~= "TTS" end,
       },
-      finish_message_tts_settings = {
-        type = "execute",
-        width = WeakAuras.normalWidth,
-        func = function()
-          if AwesomeCVar and AwesomeCVar.ToggleFrame then
-            AwesomeCVar:ToggleFrame("Text to Speech")
-          end
-        end,
-        desc = IsAddOnLoaded("AwesomeCVar") and L["Open the Voice Chat settings to configure the TTS."]
-                or L["Install AwesomeCVar to open the Voice Chat settings."],
-        name = L["Voice Settings"],
-        order = 23.2,
-        disabled = function() return WeakAuras.IsAwesomeEnabled() ~= 2 or not data.actions.finish.do_message end,
-        hidden = function() return data.actions.finish.message_type ~= "TTS" end,
-      },
       finish_message = {
         type = "input",
         width = WeakAuras.doubleWidth - 0.15,
@@ -918,14 +888,14 @@ function OptionsPrivate.GetActionOptions(data)
         type = "toggle",
         width = WeakAuras.doubleWidth,
         name = OptionsPrivate.SetOptionTextDisabled(L["Stop Sound"], StopSound),
-        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
         order = 29.1,
       },
       finish_do_sound_fade = {
         type = "toggle",
         width = WeakAuras.normalWidth,
         name = OptionsPrivate.SetOptionTextDisabled(L["Fadeout Sound"], StopSound),
-        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
         order = 29.2,
         disabled = function() return not data.actions.finish.stop_sound end,
       },
@@ -934,7 +904,7 @@ function OptionsPrivate.GetActionOptions(data)
         control = "WeakAurasSpinBox",
         width = WeakAuras.normalWidth,
         name = OptionsPrivate.SetOptionTextDisabled(L["Fadeout Time (seconds)"], StopSound),
-        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+        desc = OptionsPrivate.AddCompatibilityNote(nil, StopSound, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
         order = 29.3,
         hidden = function() return not data.actions.finish.do_sound_fade end,
         disabled = function() return not data.actions.finish.stop_sound end,
@@ -971,8 +941,8 @@ function OptionsPrivate.GetActionOptions(data)
             or data.actions.finish.glow_frame_type == "NAMEPLATE"
           )
           and L["Require unit from trigger"] or nil
-          if data.actions.finish.glow_frame_type == "NAMEPLATE" and not WeakAuras.IsAwesomeEnabled() then
-            desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring requires Awesome WotLK and is kept only for compatibility.\nIt has no effect without Awesome WotLK."])
+          if data.actions.finish.glow_frame_type == "NAMEPLATE" then
+            desc = OptionsPrivate.AddCompatibilityNote(desc, false, L["|cFFff0000Note:|r Nameplate anchoring is unavailable in WoW 5.4.8."])
           end
           return desc
         end,
@@ -1255,15 +1225,15 @@ function OptionsPrivate.GetActionOptions(data)
 
   -- Text format option helpers
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "init", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#on-init",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "init", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#on-init",
                           0.21, function() return not data.actions.init.do_custom end, {"actions", "init", "custom"}, true)
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "customOnLoad", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#on-load",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "customOnLoad", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#actions",
                           0.31, function() return not data.actions.init.do_custom_load end, {"actions", "init", "customOnLoad"}, true)
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "customOnUnload", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#on-unload",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "customOnUnload", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#actions",
                           0.41, function() return not data.actions.init.do_custom_unload end, {"actions", "init", "customOnUnload"}, true)
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "start_message", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#chat-message---custom-code",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "start_message", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#chat-message---custom-code",
                           5, function() return not (data.actions.start.do_message and (OptionsPrivate.Private.ContainsCustomPlaceHolder(data.actions.start.message) or (data.actions.start.message_type == "WHISPER" and OptionsPrivate.Private.ContainsCustomPlaceHolder(data.actions.start.message_dest)))) end, {"actions", "start", "message_custom"}, false);
 
   local startHidden = function()
@@ -1323,10 +1293,10 @@ function OptionsPrivate.GetActionOptions(data)
   end
 
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "start", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#on-show",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "start", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#on-show",
                           13, function() return not data.actions.start.do_custom end, {"actions", "start", "custom"}, true);
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "finish_message", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#chat-message---custom-code",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "finish_message", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#chat-message---custom-code",
                           25, function() return not (data.actions.finish.do_message and (OptionsPrivate.Private.ContainsCustomPlaceHolder(data.actions.finish.message) or (data.actions.finish.message_type == "WHISPER" and OptionsPrivate.Private.ContainsCustomPlaceHolder(data.actions.finish.message_dest)))) end, {"actions", "finish", "message_custom"}, false);
 
   local finishHidden = function()
@@ -1383,7 +1353,7 @@ function OptionsPrivate.GetActionOptions(data)
     OptionsPrivate.AddTextFormatOption(data.actions and data.actions.finish.message, true, finishGet, finishAddOption, finishHidden, finishSetHidden, true)
   end
 
-  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "finish", "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#on-hide",
+  OptionsPrivate.commonOptions.AddCodeOptionTimeMachine(action.args, data, L["Custom Code"], "finish", "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#on-hide",
                           32, function() return not data.actions.finish.do_custom end, {"actions", "finish", "custom"}, true);
 
   if data.controlledChildren then

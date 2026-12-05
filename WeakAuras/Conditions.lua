@@ -267,7 +267,7 @@ local function CreateTestForCondition(data, input, allConditionsTemplate, usedSt
     if cType == "timer" then
       progressSource = Private.GetProgressSourceFor(data, trigger, variable)
       pausedProperty = progressSource and progressSource[6]
-      remainingProperty = progressSource[7]
+      remainingProperty = progressSource and progressSource[7]
     end
 
     local stateCheck = "state[" .. trigger .. "] and ";
@@ -349,52 +349,30 @@ local function CreateTestForCondition(data, input, allConditionsTemplate, usedSt
         check = stateCheck .. stateVariableCheck .. "state[" .. trigger .. "]".. string.format("[%q]", variable)
                 .. op .. "'" .. value .. "'";
       end
-    elseif (cType == "range" and value and op and input.type and (input.type ~= "enemies" or WeakAuras.IsAwesomeEnabled()) and input.op_range and input.range) then
-      local fn
-      if input.type == "group" then
-        fn = [[
-          return function()
-            local found = 0
-            local op = %q
-            local range = %s
-            for unit in WA_IterateGroupMembers() do
-              if not UnitIsUnit(unit, "player") and WeakAuras.CheckRange(unit, range, op) then
-                found = found + 1
-              end
+    elseif (cType == "range" and value and op and input.type == "group" and input.op_range and input.range) then
+      local fn = ([[
+        return function()
+          local found = 0
+          local op = %q
+          local range = %s
+          for unit in WA_IterateGroupMembers() do
+            if not UnitIsUnit(unit, "player") and WeakAuras.CheckRange(unit, range, op) then
+              found = found + 1
             end
-            return found %s %d
           end
-        ]]
-        fn = fn:format(input.op_range, input.range, op, value)
-      elseif input.type == "enemies" then
-        fn = [[
-          return function()
-            local found = 0
-            local op = %q
-            local range = %s
-            for i = 1, 100 do
-              local unit = "nameplate" .. i
-              if UnitExists(unit) and UnitCanAttack("player", unit) and WeakAuras.CheckRange(unit, range, op) then
-                found = found + 1
-              end
-            end
-            return found %s %d
-          end
-        ]]
-        fn = fn:format(input.op_range, input.range, op, value)
-      end
-      if fn then
-        local customCheck = WeakAuras.LoadFunction(fn, data.id)
-        if customCheck then
-          Private.ExecEnv.conditionHelpers[uid] = Private.ExecEnv.conditionHelpers[uid] or {}
-          Private.ExecEnv.conditionHelpers[uid].customTestFunctions
-            = Private.ExecEnv.conditionHelpers[uid].customTestFunctions or {}
-          tinsert(Private.ExecEnv.conditionHelpers[uid].customTestFunctions, customCheck);
-          local testFunctionNumber = #(Private.ExecEnv.conditionHelpers[uid].customTestFunctions);
-
-          check = string.format("state and Private.ExecEnv.CallCustomConditionTest(%q, %s, state)",
-                                uid, testFunctionNumber, trigger);
+          return found %s %d
         end
+      ]]):format(input.op_range, input.range, op, value)
+      local customCheck = WeakAuras.LoadFunction(fn, data.id)
+      if customCheck then
+        Private.ExecEnv.conditionHelpers[uid] = Private.ExecEnv.conditionHelpers[uid] or {}
+        Private.ExecEnv.conditionHelpers[uid].customTestFunctions
+          = Private.ExecEnv.conditionHelpers[uid].customTestFunctions or {}
+        tinsert(Private.ExecEnv.conditionHelpers[uid].customTestFunctions, customCheck);
+        local testFunctionNumber = #(Private.ExecEnv.conditionHelpers[uid].customTestFunctions);
+
+        check = string.format("state and Private.ExecEnv.CallCustomConditionTest(%q, %s, state)",
+                              uid, testFunctionNumber, trigger);
       end
     elseif (cType == "bool" and value) then
       local rightSide = value == 0 and "false" or "true";
@@ -694,7 +672,7 @@ local globalConditions =
     type = "bool",
     events = {"PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED"},
     globalStateUpdate = function(state)
-      state.incombat = UnitAffectingCombat("player") == 1 and true or false;
+      state.incombat = not not UnitAffectingCombat("player");
     end
   },
   ["hastarget"] = {
@@ -702,7 +680,7 @@ local globalConditions =
     type = "bool",
     events = {"PLAYER_TARGET_CHANGED", "PLAYER_ENTERING_WORLD"},
     globalStateUpdate = function(state)
-      state.hastarget = UnitExists("target") == 1 and true or false;
+      state.hastarget = not not UnitExists("target");
     end
   },
   ["rangecheck"] = {
@@ -716,7 +694,7 @@ local globalConditions =
     type = "bool",
     events = {"PLAYER_TARGET_CHANGED", "UNIT_FACTION"},
     globalStateUpdate = function(state)
-      state.attackabletarget = UnitCanAttack("player", "target") == 1 and true or false;
+      state.attackabletarget = not not UnitCanAttack("player", "target");
     end
   },
   ["customcheck"] = {
@@ -918,7 +896,7 @@ end
 
 local function handleDynamicConditionsPerUnit(self, event, unit)
   Private.StartProfileSystem("dynamic conditions")
-  if unit then
+  if unit and unit == self.unit then
     local unitEvent = event..":"..unit
     UpdateDynamicConditionsPerUnitState(self, event, unit)
     if (dynamicConditions[unitEvent]) then
@@ -1019,9 +997,12 @@ function Private.RegisterForGlobalConditions(uid)
           dynamicConditionsFrame.units[unit] = CreateFrame("Frame");
           dynamicConditionsFrame.units[unit]:SetScript("OnEvent", handleDynamicConditionsPerUnit);
         end
-        dynamicConditionsFrame.units[unit].unit = unit;
-        pcall(dynamicConditionsFrame.units[unit].RegisterEvent, dynamicConditionsFrame.units[unit], unitEvent, unit);
-        UpdateDynamicConditionsPerUnitState(dynamicConditionsFrame, event, unit)
+        local frame = dynamicConditionsFrame.units[unit]
+        frame.unit = unit
+        if not pcall(frame.RegisterUnitEvent, frame, unitEvent, unit) then
+          pcall(frame.RegisterEvent, frame, unitEvent)
+        end
+        UpdateDynamicConditionsPerUnitState(frame, unitEvent, unit)
       else
         pcall(dynamicConditionsFrame.RegisterEvent, dynamicConditionsFrame, event);
         UpdateDynamicConditionsStates(dynamicConditionsFrame, event)

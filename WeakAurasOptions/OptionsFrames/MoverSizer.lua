@@ -43,18 +43,33 @@ local function EnsureTexture(self, texture)
   end
 end
 
+local function GetPixelScale()
+  -- The original client reports a display mode for fullscreen, but not the actual window size.
+  if not GetCVarBool("gxWindow") then
+    local resolutions = { GetScreenResolutions() }
+    local resolution = resolutions[GetCurrentResolution()]
+    local width, height = (resolution or ""):match("(%d+).-(%d+)")
+    width, height = tonumber(width), tonumber(height)
+    if width and width > 0 and height and height > 0 then
+      return GetScreenWidth() / width, GetScreenHeight() / height
+    end
+  end
+  return 1, 1
+end
+
 local function moveOnePxl(direction)
   if mover and mover.moving then
     local data = mover.moving.data
     if data then
+      local oneX, oneY = GetPixelScale()
       if direction == "top" then
-        data.yOffset = data.yOffset + 1
+        data.yOffset = data.yOffset + oneY
       elseif direction == "bottom" then
-        data.yOffset = data.yOffset - 1
+        data.yOffset = data.yOffset - oneY
       elseif direction == "left" then
-        data.xOffset = data.xOffset - 1
+        data.xOffset = data.xOffset - oneX
       elseif direction == "right" then
-        data.xOffset = data.xOffset + 1
+        data.xOffset = data.xOffset + oneX
       end
       WeakAuras.Add(data, true)
       WeakAuras.UpdateThumbnail(data)
@@ -652,14 +667,8 @@ local function RoundSmallDifference(input)
   return input
 end
 
---- @type fun(input: number): number
-local function AlignToPixelX(virX)
-  return OptionsPrivate.Round(virX * 1)
-end
-
---- @type fun(input: number): number
-local function AlignToPixelY(virY)
-  return OptionsPrivate.Round(virY * 1)
+local function AlignToPixel(value, scale)
+  return OptionsPrivate.Round(10 * OptionsPrivate.Round(value / scale) * scale) / 10
 end
 
 ---@param self AlignmentLines
@@ -698,6 +707,7 @@ AlignmentLines.CreateLineInformation = function(self, data, sizerPoint)
   local horizontalLines, verticalLines = {}, {}
   --- @type table<auraId, boolean>
   local skipIds = {}
+  local pixelX, pixelY = GetPixelScale()
   for child in OptionsPrivate.Private.TraverseAll(data) do
     skipIds[child.id] = true
   end
@@ -712,16 +722,16 @@ AlignmentLines.CreateLineInformation = function(self, data, sizerPoint)
     then
       local scale = region:GetEffectiveScale() / UIParent:GetEffectiveScale()
       local left = region:GetLeft()
-      left = left and AlignToPixelX(left * scale) or nil
+      left = left and AlignToPixel(left * scale, pixelX) or nil
       local right = region:GetRight()
-      right = right and AlignToPixelX(right * scale) or nil
+      right = right and AlignToPixel(right * scale, pixelX) or nil
       local top = region:GetTop()
-      top = top and AlignToPixelY(top * scale) or nil
+      top = top and AlignToPixel(top * scale, pixelY) or nil
       local bottom = region:GetBottom()
-      bottom = bottom and AlignToPixelY(bottom * scale) or nil
+      bottom = bottom and AlignToPixel(bottom * scale, pixelY) or nil
       local centerX, centerY = region:GetCenter()
-      centerX = centerX and AlignToPixelX(centerX * scale) or nil
-      centerY = centerY and AlignToPixelY(centerY * scale) or nil
+      centerX = centerX and AlignToPixel(centerX * scale, pixelX) or nil
+      centerY = centerY and AlignToPixel(centerY * scale, pixelY) or nil
 
       if not IsControlKeyDown() then
         if addVertical then

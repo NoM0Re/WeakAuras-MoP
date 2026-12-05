@@ -17,7 +17,7 @@ local WrapTextInColorCode = Private.WrapTextInColorCode
 local function WA_GetClassColor(classFilename)
   local color = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[classFilename]
   if color then
-    return color.colorStr
+    return color.colorStr or ("ff%02x%02x%02x"):format(math.floor(color.r * 255 + 0.5), math.floor(color.g * 255 + 0.5), math.floor(color.b * 255 + 0.5))
   end
 
   return "ffffffff"
@@ -32,7 +32,7 @@ Private.glow_action_types = {
 ---@type table<string, string>
 Private.glow_frame_types = {
   UNITFRAME = L["Unit Frame"],
-  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplate"], WeakAuras.IsAwesomeEnabled()),
+  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplate"], false),
   FRAMESELECTOR = L["Frame Selector"],
   PARENTFRAME = L["Parent Frame"]
 }
@@ -1232,7 +1232,7 @@ Private.unit_types_bufftrigger_2 = Private.Mixin({
   party = L["Party"],
   boss = L["Boss"],
   arena = L["Arena"],
-  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], WeakAuras.IsAwesomeEnabled()),
+  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], false),
   pet = L["Pet"],
   member = L["Specific Unit"],
   multi = L["Multi-target"]
@@ -1259,7 +1259,7 @@ Private.actual_unit_types_cast = Private.Mixin({
   raid = L["Raid"],
   boss = L["Boss"],
   arena = L["Arena"],
-  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], WeakAuras.IsAwesomeEnabled()),
+  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], false),
   pet = L["Pet"],
   member = L["Specific Unit"],
 }, target_unit_types)
@@ -1269,7 +1269,7 @@ Private.actual_unit_types_cast_tooltip = L["• |cff00ff00Player|r, |cff00ff00Ta
 
 ---@type table<string, string>
 Private.threat_unit_types = Private.Mixin({
-  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], WeakAuras.IsAwesomeEnabled()),
+  nameplate = Private.SetOptionTextDisabled(L["Nameplate"], false),
   boss = L["Boss"],
   member = L["Specific Unit"],
   none = L["At Least One Enemy"]
@@ -1299,7 +1299,7 @@ end
 WeakAuras.race_types = {}
 do
   local race_ids = {
-    [1]="Human", [2]="Orc", [3]="Dwarf", [4]="NightElf", [5]="Undead",
+    [1]="Human", [2]="Orc", [3]="Dwarf", [4]="NightElf", [5]="Scourge",
     [6]="Tauren", [8]="Gnome", [9]="Troll", [914]="BloodElf", [927]="Draenei",
   }
   for id, key in pairs(race_ids) do
@@ -1309,6 +1309,13 @@ do
               :match("^%s*(.-)%s*$")
               or key
     WeakAuras.race_types[key] = (name == "" and key) or name
+  end
+  WeakAuras.race_types.Goblin = L["Goblin"]
+  WeakAuras.race_types.Worgen = L["Worgen"]
+  WeakAuras.race_types.Pandaren = L["Pandaren"]
+  local playerRace, playerRaceFile = UnitRace("player")
+  if playerRace and playerRaceFile then
+    WeakAuras.race_types[playerRaceFile] = playerRace
   end
 end
 
@@ -1420,7 +1427,7 @@ Private.anchor_frame_types = {
   UIPARENT = L["Screen"],
   MOUSE = L["Mouse Cursor"],
   SELECTFRAME = L["Select Frame"],
-  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplates"], WeakAuras.IsAwesomeEnabled()),
+  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplates"], false),
   UNITFRAME = L["Unit Frames"],
   CUSTOM = L["Custom"]
 }
@@ -1430,7 +1437,7 @@ Private.anchor_frame_types_group = {
   UIPARENT = L["Screen"],
   MOUSE = L["Mouse Cursor"],
   SELECTFRAME = L["Select Frame"],
-  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplates"], WeakAuras.IsAwesomeEnabled()),
+  NAMEPLATE = Private.SetOptionTextDisabled(L["Nameplates"], false),
   CUSTOM = L["Custom"]
 }
 
@@ -1552,7 +1559,20 @@ Private.power_types = {
   [3] = ENERGY,
   [4] = COMBAT_TEXT_SHOW_COMBO_POINTS_TEXT,
   [6] = RUNIC_POWER,
-  [27] = HAPPINESS,
+  [7] = SOUL_SHARDS_POWER,
+  [9] = HOLY_POWER,
+  [12] = CHI_POWER,
+  [14] = BURNING_EMBERS,
+  [15] = POWER_TYPE_DEMONIC_FURY,
+  [26] = ECLIPSE,
+  [28] = SHADOW_ORBS,
+  [99] = L["Stagger"],
+}
+
+Private.eclipse_direction_types = {
+  none = L["None"],
+  sun = L["Sun"],
+  moon = L["Moon"]
 }
 
 ---@type table<string, string>
@@ -1691,6 +1711,31 @@ function Private.ExecEnv.GetTotalCountCurrencies(currencyID)
   return 0
 end
 
+local currencyFallbackIcon = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+function Private.ExecEnv.GetCurrencyInfoForTrigger(currencyID)
+  local name, quantity, icon, earnedThisWeek, _, maxQuantity, discovered = GetCurrencyInfo(currencyID)
+  local totalEarned = 0
+
+  -- Auras from the Wrath port can still refer to old emblem items.
+  if (not name or name == "") and Private.totalcount_currencies[currencyID] then
+    name = GetItemInfo(currencyID)
+    quantity = GetItemCount(currencyID)
+    icon = GetItemIcon(currencyID)
+    totalEarned = Private.ExecEnv.GetTotalCountCurrencies(currencyID)
+  end
+
+  return {
+    name = name and name ~= "" and name or L["Unknown Currency"],
+    quantity = quantity or 0,
+    quantityEarnedThisWeek = earnedThisWeek or 0,
+    maxQuantity = maxQuantity or 0,
+    icon = icon and icon ~= "" and icon or currencyFallbackIcon,
+    totalEarned = totalEarned,
+    discovered = discovered or false,
+  }
+end
+
 local currenciesInitialized
 
 local function InitializeCurrencies()
@@ -1708,31 +1753,30 @@ local function InitializeCurrencies()
   local hasCurrency
 
   for index = GetCurrencyListSize(), 1, -1 do
-  local name, isHeader, isExpanded = GetCurrencyListInfo(index)
+    local name, isHeader, isExpanded = GetCurrencyListInfo(index)
     if isHeader and not isExpanded then
-      ExpandCurrencyList(index, true)
+      ExpandCurrencyList(index, 1)
       expanded[name] = true
     end
   end
 
   for index = 1, GetCurrencyListSize() do
-    local name, isHeader, _, _, _, _, currencyType, iconFileID, itemID = GetCurrencyListInfo(index)
-
-    local icon
-    if currencyType == 1 then	-- Arena points
-      icon = "Interface\\PVPFrame\\PVP-ArenaPoints-Icon"
-    elseif currencyType == 2 then -- Honor points
-      icon = "Interface\\BattlefieldFrame\\Battleground-".. UnitFactionGroup("player")
-    end
-    if name and itemID and (icon or iconFileID) then
-      icon = icon or iconFileID
-      Private.discovered_currencies[itemID] = "|T" .. icon .. ":0|t" .. name
-      Private.discovered_currencies_sorted[itemID] = index
-      hasCurrency = true
-    elseif isHeader then
+    local name, isHeader, _, _, _, _, icon = GetCurrencyListInfo(index)
+    if isHeader and name then
       Private.discovered_currencies[name] = name
       Private.discovered_currencies_sorted[name] = index
       Private.discovered_currencies_headers[name] = true
+    elseif name then
+      local link = GetCurrencyListLink(index)
+      local currencyID = link and tonumber(link:match("|Hcurrency:(%d+)"))
+      if currencyID then
+        icon = icon and icon ~= "" and icon or currencyFallbackIcon
+        Private.discovered_currencies[currencyID] = "|T" .. icon .. ":0|t" .. name
+        Private.discovered_currencies_sorted[currencyID] = index
+        hasCurrency = true
+      else
+        complete = false
+      end
     else
       complete = false
     end
@@ -1741,7 +1785,7 @@ local function InitializeCurrencies()
   for index = GetCurrencyListSize(), 1, -1 do
     local name, isHeader = GetCurrencyListInfo(index)
     if isHeader and expanded[name] then
-      ExpandCurrencyList(index, false)
+      ExpandCurrencyList(index, 0)
     end
   end
 
@@ -1769,9 +1813,13 @@ Private.GetDiscoveredCurrenciesHeaders  = function()
 end
 
 Private.ExecEnv.GetFactionDataByIndex = function(index)
-  local name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild = GetFactionInfo(index)
+  local name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild, factionID, hasBonusRepGain = GetFactionInfo(index)
+  if not name then
+    return
+  end
   return {
-    factionID = name and Private.faction_to_id[name] or 0,
+    factionID = factionID and factionID > 0 and factionID or nil,
+    hasBonusRepGain = hasBonusRepGain or false,
     name = name,
     description = description,
     reaction = standingID,
@@ -1789,10 +1837,15 @@ Private.ExecEnv.GetFactionDataByIndex = function(index)
 end
 
 Private.ExecEnv.GetFactionDataByID = function(ID)
-  local name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild = GetFactionInfoByID(ID or 0)
+  ID = tonumber(ID)
+  if not ID or ID <= 0 then
+    return
+  end
+  local name, description, standingID, barMin, barMax, barValue, atWarWith, canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild, _, hasBonusRepGain = GetFactionInfoByID(ID)
   if name then
     return {
       factionID = ID,
+      hasBonusRepGain = hasBonusRepGain or false,
       name = name,
       description = description,
       reaction = standingID,
@@ -1811,8 +1864,8 @@ Private.ExecEnv.GetFactionDataByID = function(ID)
 end
 
 Private.ExecEnv.GetWatchedFactionId = function()
-  local factionName = GetWatchedFactionInfo()
-  return factionName and Private.faction_to_id[factionName]
+  local _, _, _, _, _, factionID = GetWatchedFactionInfo()
+  return factionID and factionID > 0 and factionID or nil
 end
 
 local function InitializeReputations()
@@ -1843,7 +1896,7 @@ local function InitializeReputations()
   for i = 1, GetNumFactions() do
     local factionData = Private.ExecEnv.GetFactionDataByIndex(i)
     if factionData then
-      if factionData.currentStanding > 0 or not factionData.isHeader then
+      if not factionData.isHeader or (factionData.currentStanding or 0) > 0 then
         local factionID = factionData.factionID
         if factionID then
           Private.reputations[factionID] = factionData.name
@@ -2751,10 +2804,9 @@ Private.raid_role_types = {
 
 ---@type table<string, string>
 Private.role_types = {
-  tank = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:0:19:22:41|t "..TANK,
-  melee = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:20:39:22:41|t "..L["Melee"],
-  caster = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:20:39:22:41|t "..L["Ranged"],
-  healer = "|TInterface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:20:39:1:20|t "..HEALER,
+  TANK = "|TInterface\\\\LFGFrame\\\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:0:19:22:41|t "..TANK,
+  DAMAGER = "|TInterface\\\\LFGFrame\\\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:20:39:22:41|t "..DAMAGER,
+  HEALER = "|TInterface\\\\LFGFrame\\\\UI-LFG-ICON-PORTRAITROLES:16:16:0:0:64:64:20:39:1:20|t "..HEALER,
 }
 
 ---@type table<string, string>
@@ -2772,7 +2824,7 @@ Private.classification_types = {
   rare = L["Rare"],
   normal = L["Normal"],
   trivial = L["Trivial (Low Level)"],
-  minus = Private.SetOptionTextDisabled(L["Minus (Small Nameplate)"], WeakAuras.IsAwesomeEnabled())
+  minus = Private.SetOptionTextDisabled(L["Minus (Small Nameplate)"], false)
 }
 
   ---@type table<number, string>
@@ -2811,95 +2863,6 @@ Private.ExecEnv.creature_type_name_to_id = {
   [L["Wild Pet"]] = 14,
   [L["Aberration"]] = 15,
 }
-  ---@type table<number, string>
-Private.creature_family_types = {
-  [1] = L["Wolf"],
-  [2] = L["Cat"],
-  [3] = L["Spider"],
-  [4] = L["Bear"],
-  [5] = L["Boar"],
-  [6] = L["Crocolisk"],
-  [7] = L["Carrion Bird"],
-  [8] = L["Crab"],
-  [9] = L["Gorilla"],
-  [11] = L["Raptor"],
-  [12] = L["Tallstrider"],
-  [15] = L["Felhunter"],
-  [16] = L["Voidwalker"],
-  [17] = L["Succubus"],
-  [19] = L["Doomguard"],
-  [20] = L[GetFactionInfoByID(309) or ""], -- Scorpid
-  [21] = L["Turtle"],
-  [23] = L["Imp"],
-  [24] = L["Bat"],
-  [25] = L["Hyena"],
-  [26] = L["Bird of Prey"],
-  [27] = L["Wind Serpent"],
-  [28] = L["Remote Control"],
-  [29] = L["Felguard"],
-  [30] = L["Dragonhawk"],
-  [31] = GetFactionInfoByID(1039) or "", -- Ravager
-  [32] = L["Warp Stalker"],
-  [33] = L["Sporebat"],
-  [34] = L["Nether Ray"],
-  [35] = L["Serpent"],
-  [37] = L["Moth"],
-  [38] = L["Chimaera"],
-  [39] = L["Devilsaur"],
-  [40] = L["Ghoul"],
-  [41] = GetFactionInfoByID(249) or "", -- Silithid
-  [42] = L["Worm"],
-  [43] = L["Rhino"],
-  [44] = L["Wasp"],
-  [45] = L["Core Hound"],
-  [46] = L["Spirit Beast"],
-  [302] = L["Incubus"],
-}
-
-Private.ExecEnv.creature_family_name_to_id = {
-  [L["Wolf"]] = 1,
-  [L["Cat"]] = 2,
-  [L["Spider"]] = 3,
-  [L["Bear"]] = 4,
-  [L["Boar"]] = 5,
-  [L["Crocolisk"]] = 6,
-  [L["Carrion Bird"]] = 7,
-  [L["Crab"]] = 8,
-  [L["Gorilla"]] = 9,
-  [L["Raptor"]] = 11,
-  [L["Tallstrider"]] = 12,
-  [L["Felhunter"]] = 15,
-  [L["Voidwalker"]] = 16,
-  [L["Succubus"]] = 17,
-  [L["Doomguard"]] = 19,
-  [GetFactionInfoByID(309) or ""] = 20, -- Scorpid
-  [L["Turtle"]] = 21,
-  [L["Imp"]] = 23,
-  [L["Bat"]] = 24,
-  [L["Hyena"]] = 25,
-  [L["Bird of Prey"]] = 26,
-  [L["Wind Serpent"]] = 27,
-  [L["Remote Control"]] = 28,
-  [L["Felguard"]] = 29,
-  [L["Dragonhawk"]] = 30,
-  [GetFactionInfoByID(1039) or ""] = 31, -- Ravager
-  [L["Warp Stalker"]] = 32,
-  [L["Sporebat"]] = 33,
-  [L["Nether Ray"]] = 34,
-  [L["Serpent"]] = 35,
-  [L["Moth"]] = 37,
-  [L["Chimaera"]] = 38,
-  [L["Devilsaur"]] = 39,
-  [L["Ghoul"]] = 40,
-  [GetFactionInfoByID(249) or ""] = 41, -- Silithid
-  [L["Worm"]] = 42,
-  [L["Rhino"]] = 43,
-  [L["Wasp"]] = 44,
-  [L["Core Hound"]] = 45,
-  [L["Spirit Beast"]] = 46,
-  [L["Incubus"]] = 302,
-}
-
 ---@type table<string, string>
 Private.anim_start_preset_types = {
   slidetop = L["Slide from Top"],
@@ -2995,7 +2958,7 @@ Private.send_chat_message_types = {
   COMBAT = L["Blizzard Combat Text"],
   PRINT = L["Chat Frame"],
   ERROR = L["Error Frame"],
-  TTS = Private.SetOptionTextDisabled(L["Text-to-speech"], WeakAuras.IsAwesomeEnabled() == 2)
+  TTS = Private.SetOptionTextDisabled(L["Text-to-speech"], false)
 }
 
 ---@type table<string, string>
@@ -3209,12 +3172,16 @@ Private.gtfo_types = {
 
 ---@type table<string, string>
 Private.pet_behavior_types = {
-  aggressive = PET_MODE_AGGRESSIVE,
+  assist = PET_MODE_ASSIST,
   passive = PET_MODE_PASSIVE,
   defensive = PET_MODE_DEFENSIVE
 }
 
-Private.pet_spec_types = {}
+Private.pet_spec_types = {
+  [1] = select(2, GetSpecializationInfoByID(74)), -- Ferocity
+  [2] = select(2, GetSpecializationInfoByID(81)), -- Tenacity
+  [3] = select(2, GetSpecializationInfoByID(79)), -- Cunning
+}
 
 ---@type table<string, string>
 Private.cooldown_progress_behavior_types = {
@@ -3793,12 +3760,6 @@ for i = 1, 40 do
   Private.multiUnitUnits.group["raidpet"..i] = true
   Private.multiUnitUnits.raid["raidpet"..i] = true
 end
-if WeakAuras.IsAwesomeEnabled() then
-  for i = 1, 100 do
-    Private.baseUnitId["nameplate"..i] = true
-    Private.multiUnitUnits.nameplate["nameplate"..i] = true
-  end
-end
 
 ---@type table<number, string>
 Private.dbm_types = {
@@ -3956,205 +3917,95 @@ WeakAuras.StopMotion.animation_types = {
   progress = L["Progress"]
 }
 
-do
-  local function addGlyphFromSpellID(id, sorted)
-    local name, _, icon = GetSpellInfo(id or 0)
-    if name and icon and not Private.glyph_types[id] then
+Private.glyph_types = {}
+Private.glyph_sorted = {}
+
+function Private.InitializeGlyphs(glyphs)
+  wipe(Private.glyph_types)
+  wipe(Private.glyph_sorted)
+  local sorted = {}
+
+  local function addGlyph(id, name, icon)
+    if id and name and icon and not Private.glyph_types[id] then
       Private.glyph_types[id] = "|T" .. icon .. ":0|t" .. name
-      table.insert(sorted, { glyphID = id, name = name })
+      table.insert(sorted, {glyphID = id, name = name})
     end
   end
 
-  local function addEquippedGlyphs(sorted)
-    for i = 1, GetNumGlyphSockets() or 6 do
-      local _, _, glyphID, icon = GetGlyphSocketInfo(i)
-      if glyphID and icon and not Private.glyph_types[glyphID] then
-        local name = GetSpellInfo(glyphID)
-        if name then
-          Private.glyph_types[glyphID] = "|T" .. icon .. ":0|t" .. name
-          table.insert(sorted, { glyphID = glyphID, name = name })
-        end
-      end
+  for i = 1, GetNumGlyphs() do
+    local name, _, _, icon, glyphID = GetGlyphInfo(i)
+    addGlyph(glyphID, name, icon)
+  end
+  for i = 1, GetNumGlyphSockets() do
+    local _, _, _, spellId, icon, glyphId = GetGlyphSocketInfo(i)
+    if spellId then
+      addGlyph(glyphId or spellId, GetSpellInfo(spellId), icon)
     end
   end
 
-  Private.InitializeGlyphs = function(glyphId)
-    Private.glyph_types = {}
-    Private.glyph_sorted = {}
-    local sorted = {}
-
-    addEquippedGlyphs(sorted)
-    if glyphId then
-      if glyphId.single then
-        addGlyphFromSpellID(glyphId.single, sorted)
-      end
-      if glyphId.multi then
-        for _, id in ipairs(glyphId.multi) do
-          addGlyphFromSpellID(id, sorted)
-        end
-      end
+  -- Earlier ports could save the spell ID. Keep those existing selections editable.
+  local function addSavedGlyph(id)
+    if id and not Private.glyph_types[id] then
+      local name, _, icon = GetSpellInfo(id)
+      addGlyph(id, name, icon)
     end
+  end
+  if glyphs then
+    addSavedGlyph(glyphs.single)
+    for id in pairs(glyphs.multi or {}) do
+      addSavedGlyph(id)
+    end
+  end
 
-    table.sort(sorted, function(a, b)
-      return a.name < b.name
-    end)
+  table.sort(sorted, function(a, b)
+    return a.name < b.name
+  end)
+  for _, glyph in ipairs(sorted) do
+    table.insert(Private.glyph_sorted, glyph.glyphID)
+  end
+end
 
-    for _, glyph in ipairs(sorted) do
-      table.insert(Private.glyph_sorted, glyph.glyphID)
+WeakAuras.class_ids = {}
+WeakAuras.classes_sorted = {}
+for classId = 1, GetNumClasses() do
+  local _, classFile, id = GetClassInfo(classId)
+  if classFile then
+    WeakAuras.class_ids[classFile] = id or classId
+    table.insert(WeakAuras.classes_sorted, classFile)
+  end
+end
+table.sort(WeakAuras.classes_sorted)
+
+WeakAuras.spec_types_specific = {}
+Private.spec_types_all = {}
+Private.specs_sorted = {}
+Private.specInfoByID = {}
+
+local function update_specs()
+  for _, class in ipairs(WeakAuras.classes_sorted) do
+    local classId = WeakAuras.class_ids[class]
+    local classCoords = CLASS_ICON_TCOORDS[class]
+    local classIcon = ("|TInterface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes:0:0:0:0:256:256:%d:%d:%d:%d|t"):format(
+      classCoords[1] * 256, classCoords[2] * 256, classCoords[3] * 256, classCoords[4] * 256)
+
+    WeakAuras.spec_types_specific[class] = {}
+    for specIndex = 1, GetNumSpecializationsForClassID(classId) do
+      local id, name, _, icon, _, role = GetSpecializationInfoForClassID(classId, specIndex)
+      if id and name then
+        icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+        Private.specInfoByID[id] = {id = id, class = class, name = name, icon = icon, role = role}
+        local specIcon = ("|T%s:0|t"):format(icon)
+        WeakAuras.spec_types_specific[class][specIndex] = specIcon .. " " .. name
+        Private.spec_types_all[id] = classIcon .. specIcon .. " " .. WrapTextInColorCode(name, WA_GetClassColor(class))
+        table.insert(Private.specs_sorted, id)
+      end
     end
   end
 end
 
-Private.faction_to_id = {}
-do
-  local factionIDs = {
-    21, 47, 54, 59, 67, 68, 69, 70, 72, 76, 81, 87, 92, 93, 270, 349,
-    369, 469, 470, 509, 510, 529, 530, 576, 577, 589, 609, 729, 730, 749,
-    809, 889, 890, 909, 910, 911, 922, 930, 932, 933, 934, 935, 941, 942,
-    946, 947, 967, 970, 978, 989, 990, 1011, 1012, 1015, 1031, 1037, 1038,
-    1050, 1052, 1064, 1067, 1068, 1073, 1077, 1085, 1090, 1091, 1094, 1098,
-    1104, 1105, 1106, 1119, 1124, 1126, 1156
-  }
-  for _, id in ipairs(factionIDs) do
-      Private.faction_to_id[GetFactionInfoByID(id) or ""] = id
-  end
-end
-
-do
-  local classData = {
-    {
-      class = "DEATHKNIGHT",
-      icon = "Interface\\Icons\\Spell_Deathknight_ClassIcon",
-      specs = {
-        { id = 250, name = L["Blood"], icon = "Interface\\Icons\\Spell_Deathknight_BloodPresence" },
-        { id = 251, name = L["Frost"], icon = "Interface\\Icons\\Spell_Deathknight_FrostPresence" },
-        { id = 252, name = L["Unholy"], icon = "Interface\\Icons\\Spell_Deathknight_UnholyPresence" },
-      }
-    },
-    {
-      class = "DRUID",
-      icon = "Interface\\Icons\\Ability_Druid_Maul",
-      specs = {
-        { id = 102, name = L["Balance"], icon = "Interface\\Icons\\Spell_Nature_StarFall" },
-        { id = 103, name = L["Feral Combat"], icon = "Interface\\Icons\\Ability_Racial_BearForm" },
-        { id = 104, role = "tank", name = L["Guardian"], icon = "Interface\\Icons\\Ability_Racial_BearForm" },
-        { id = 105, name = L["Restoration"], icon = "Interface\\Icons\\Spell_Nature_HealingTouch" },
-      }
-    },
-    {
-      class = "HUNTER",
-      icon = "Interface\\Icons\\INV_Weapon_Bow_07",
-      specs = {
-        { id = 253, name = L["Beast Mastery"], icon = "Interface\\Icons\\Ability_Hunter_BeastTaming" },
-        { id = 254, name = L["Marksmanship"], icon = "Interface\\Icons\\Ability_Marksmanship" },
-        { id = 255, name = L["Survival"], icon = "Interface\\Icons\\Ability_Hunter_SwiftStrike" },
-      }
-    },
-    {
-      class = "MAGE",
-      icon = "Interface\\Icons\\INV_Staff_13",
-      specs = {
-        { id = 62, name = L["Arcane"], icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
-        { id = 63, name = L["Fire"], icon = "Interface\\Icons\\Spell_Fire_FireBolt02" },
-        { id = 64, name = L["Frost"], icon = "Interface\\Icons\\Spell_Frost_FrostBolt02" },
-      }
-    },
-    {
-      class = "PALADIN",
-      icon = "Interface\\Icons\\INV_Hammer_01",
-      specs = {
-        { id = 65, name = L["Holy"], icon = "Interface\\Icons\\Spell_Holy_HolyBolt" },
-        { id = 66, name = L["Protection"], icon = "Interface\\Icons\\Spell_Holy_DevotionAura" },
-        { id = 70, name = L["Retribution"], icon = "Interface\\Icons\\Spell_Holy_AuraOfLight" },
-      }
-    },
-    {
-      class = "PRIEST",
-      icon = "Interface\\Icons\\INV_Staff_30",
-      specs = {
-        { id = 256, name = L["Discipline"], icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
-        { id = 257, name = L["Holy"], icon = "Interface\\Icons\\Spell_Holy_GuardianSpirit" },
-        { id = 258, name = L["Shadow"], icon = "Interface\\Icons\\Spell_Shadow_ShadowWordPain" },
-      }
-    },
-    {
-      class = "ROGUE",
-      icon = "Interface\\Icons\\INV_ThrowingKnife_04",
-      specs = {
-        { id = 259, name = L["Assassination"], icon = "Interface\\Icons\\Ability_Rogue_Eviscerate" },
-        { id = 260, name = L["Combat"], icon = "Interface\\Icons\\Ability_BackStab" },
-        { id = 261, name = L["Subtlety"], icon = "Interface\\Icons\\Ability_Stealth" },
-      }
-    },
-    {
-      class = "SHAMAN",
-      icon = "Interface\\Icons\\Spell_Nature_BloodLust",
-      specs = {
-        { id = 262, name = L["ElementalShaman"], icon = "Interface\\Icons\\Spell_Nature_Lightning" },
-        { id = 263, name = L["Enhancement"], icon = "Interface\\Icons\\Spell_Nature_LightningShield" },
-        { id = 264, name = L["Restoration"], icon = "Interface\\Icons\\Spell_Nature_MagicImmunity" },
-      }
-    },
-    {
-      class = "WARLOCK",
-      icon = "Interface\\Icons\\Spell_Nature_FaerieFire",
-      specs = {
-        { id = 265, name = L["Affliction"], icon = "Interface\\Icons\\Spell_Shadow_DeathCoil" },
-        { id = 266, name = L["Demonology"], icon = "Interface\\Icons\\Spell_Shadow_Metamorphosis" },
-        { id = 267, name = L["Destruction"], icon = "Interface\\Icons\\Spell_Shadow_RainOfFire" },
-      }
-    },
-    {
-      class = "WARRIOR",
-      icon = "Interface\\Icons\\INV_Sword_27",
-      specs = {
-        { id = 71, name = L["Arms"], icon = "Interface\\Icons\\Ability_Rogue_Eviscerate" },
-        { id = 72, name = L["Fury"], icon = "Interface\\Icons\\Ability_Warrior_InnerRage" },
-        { id = 73, name = L["Protection"], icon = "Interface\\Icons\\INV_Shield_06" },
-      }
-    },
-  }
-
-  -- Creates the options layout. Due to CUSTOM_CLASS_COLORS, it needs to be created dynamically.
-  local function createSpecString(classInfo, specInfo)
-    local classIcon = classInfo.icon or "Interface\\Icons\\INV_Misc_QuestionMark"
-    local specIcon = specInfo.icon or "Interface\\Icons\\INV_Misc_QuestionMark"
-    local color = WA_GetClassColor(classInfo.class)
-    return ("|T%s:0|t |T%s:0|t |c%s%s|r"):format(classIcon, specIcon, color, specInfo.name)
-  end
-
-  ---@class specInfo
-  ---@field id number
-  ---@field role? string
-  ---@field class string
-  ---@field name string
-  ---@field icon string
-
-  ---@type table<number, string>
-  Private.spec_types_all = {}
-  ---@type number[]
-  Private.specs_sorted = {}
-  ---@type table<number, specInfo>
-  Private.specInfoByID = {}
-  ---@type table<string, number[]>
-  Private.specIDByClassAndTree = {}
-
-  for _, classInfo in ipairs(classData) do
-    local specIDsByTree = {}
-    Private.specIDByClassAndTree[classInfo.class] = specIDsByTree
-    local treeIndex = 0
-    for _, specInfo in ipairs(classInfo.specs) do
-      specInfo.class = classInfo.class
-      Private.specInfoByID[specInfo.id] = specInfo
-      if not specInfo.role then
-        treeIndex = treeIndex + 1
-        specIDsByTree[treeIndex] = specInfo.id
-      end
-      Private.spec_types_all[specInfo.id] = createSpecString(classInfo, specInfo)
-      tinsert(Private.specs_sorted, specInfo.id)
-    end
-  end
-end
+local specFrame = CreateFrame("Frame")
+specFrame:RegisterEvent("PLAYER_LOGIN")
+specFrame:SetScript("OnEvent", update_specs)
 
 --[=[[ Old unused Talent List
 Private.talents_ids = {

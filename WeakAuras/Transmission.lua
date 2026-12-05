@@ -143,6 +143,38 @@ function CompressDisplay(data, version)
   return copiedData;
 end
 
+local function NormalizeCharacterName(name, realm)
+  if name then
+    local character, fullRealm = name:match("^([^-]+)%-(.+)$")
+    realm = fullRealm or (realm ~= "" and realm) or GetRealmName()
+    return (character or name) .. "-" .. realm:gsub("[%s%-]", "")
+  end
+end
+
+local function IsKnownWhisperSender(player)
+  if UnitInRaid(player) or UnitInParty(player) then
+    return true
+  end
+  local sender = NormalizeCharacterName(player)
+  if IsInGuild() then
+    for i = 1, GetNumGuildMembers() do
+      if NormalizeCharacterName((GetGuildRosterInfo(i))) == sender then
+        return true
+      end
+    end
+  end
+  local totalFriends = BNGetNumFriends()
+  for i = 1, totalFriends do
+    for j = 1, BNGetNumFriendToons(i) do
+      local _, name, client, realm = BNGetFriendToonInfo(i, j)
+      if client == "WoW" and NormalizeCharacterName(name, realm) == sender then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 local function filterFunc(_, event, msg, player, l, cs, t, flag, channelId, ...)
   if flag == "GM" or flag == "DEV" or (event == "CHAT_MSG_CHANNEL" and type(channelId) == "number" and channelId > 0) then
     return
@@ -167,21 +199,10 @@ local function filterFunc(_, event, msg, player, l, cs, t, flag, channelId, ...)
     end
   until(done)
   if anyLinkFound then
-    if event == "CHAT_MSG_WHISPER" and not UnitInRaid(player) and not UnitInParty(player) then -- XXX: Need a guild check
-      local _, num = BNGetNumFriends()
-      for i=1, num do
-        local toon = BNGetNumFriendToons(i)
-        for j=1, toon do
-          local _, rName, rGame = BNGetFriendToonInfo(i, j)
-          if rName == player and rGame == "WoW" then
-            return false, newMsg, player, l, cs, t, flag, channelId, ...; -- Player is a real id friend, allow it
-          end
-        end
-      end
-      return true -- Filter strangers
-    else
-      return false, newMsg, player, l, cs, t, flag, channelId, ...;
+    if event == "CHAT_MSG_WHISPER" and not IsKnownWhisperSender(player) then
+      return true
     end
+    return false, newMsg, player, l, cs, t, flag, channelId, ...;
   end
 end
 
@@ -198,8 +219,8 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER", filterFunc)
 ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM", filterFunc)
 ChatFrame_AddMessageEventFilter("CHAT_MSG_BN_WHISPER", filterFunc)
 ChatFrame_AddMessageEventFilter("CHAT_MSG_BN_WHISPER_INFORM", filterFunc)
-ChatFrame_AddMessageEventFilter("CHAT_MSG_BATTLEGROUND", filterFunc)
-ChatFrame_AddMessageEventFilter("CHAT_MSG_BATTLEGROUND_LEADER", filterFunc)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_INSTANCE_CHAT", filterFunc)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_INSTANCE_CHAT_LEADER", filterFunc)
 
 local Compresser = LibStub:GetLibrary("LibCompress")
 local LibDeflate = LibStub:GetLibrary("LibDeflate")
@@ -564,7 +585,7 @@ end
 
 local safeSenders = {}
 function RequestDisplay(characterName, displayName)
-  safeSenders[characterName] = true
+  safeSenders[NormalizeCharacterName(characterName)] = true
   local version = nil
   local transmit = {
     m = "dR",
@@ -595,7 +616,7 @@ function TransmitDisplay(id, characterName, version)
 end
 
 local function HandleProgressComm(prefix, message, distribution, sender)
-  if tooltipLoading and ItemRefTooltip:IsVisible() and safeSenders[sender] then
+  if tooltipLoading and ItemRefTooltip:IsVisible() and safeSenders[NormalizeCharacterName(sender)] then
     receivedData = true;
     local done, total, displayName = strsplit(" ", message, 3)
     done = tonumber(done)
@@ -623,7 +644,7 @@ end
 
 local function HandleComm(prefix, message, distribution, sender)
   local linkValidityDuration = 60 * 5
-  local safeSender = safeSenders[sender]
+  local safeSender = safeSenders[NormalizeCharacterName(sender)]
   local validLink = false
   if Private.linked then
     local expiredLinkTime = GetTime() - linkValidityDuration

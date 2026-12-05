@@ -28,10 +28,10 @@ L["|cFFFF0000Not|r Spell Known"] = "|cFFFF0000Not|r Spell Known"
 L[ [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
 COMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.
 Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events]=] ] = [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events]=] ] = [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
 COMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.
 Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events]=]
 L["|cFFffcc00Extra Options:|r %s"] = "|cFFffcc00Extra Options:|r %s"
 L["|cFFffcc00Extra Options:|r None"] = "|cFFffcc00Extra Options:|r None"
 L[ [=[• |cff00ff00Player|r, |cff00ff00Target|r, |cff00ff00Focus|r, and |cff00ff00Pet|r correspond directly to those individual unitIDs.
@@ -271,8 +271,8 @@ L["Callback function"] = "Callback function"
 L["Can be used for e.g. checking if \"boss1target\" is the same as \"player\"."] = "Can be used for e.g. checking if \"boss1target\" is the same as \"player\"."
 L["Cancel"] = "Cancel"
 L[ [=[Cannot change secure frame in combat lockdown. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=[Cannot change secure frame in combat lockdown. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=[Cannot change secure frame in combat lockdown. Find more information:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Can't schedule timer with %i, due to a World of Warcraft bug with high computer uptime. (Uptime: %i). Please restart your computer."] = "Can't schedule timer with %i, due to a World of Warcraft bug with high computer uptime. (Uptime: %i). Please restart your computer."
 L["Capped"] = "Capped"
 L["Capped at Season Max"] = "Capped at Season Max"
@@ -521,8 +521,8 @@ L["Equipped"] = "Equipped"
 L["Eredar Twins"] = "Eredar Twins"
 L["Error"] = "Error"
 L[ [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Error decoding."] = "Error decoding."
 L["Error decompressing"] = "Error decompressing"
 L["Error decompressing. This doesn't look like a WeakAuras import."] = "Error decompressing. This doesn't look like a WeakAuras import."
@@ -633,6 +633,7 @@ L["Glow"] = "Glow"
 L["Glow External Element"] = "Glow External Element"
 L["Gluth"] = "Gluth"
 L["Glyph"] = "Glyph"
+L["Goblin"] = "Goblin"
 L["Gold"] = "Gold"
 L["Golemagg the Incinerator"] = "Golemagg the Incinerator"
 L["Gothik the Harvester"] = "Gothik the Harvester"
@@ -708,7 +709,7 @@ L["Icon Function"] = "Icon Function"
 L["Icon Function (fallback state)"] = "Icon Function (fallback state)"
 L["Id"] = "Id"
 L["ID"] = "ID"
-L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/weakauras!"] = "If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/weakauras!"
+L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/UXSc7nt!"] = "If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/UXSc7nt!"
 L["Ignis the Furnace Master"] = "Ignis the Furnace Master"
 L["Ignore Dead"] = "Ignore Dead"
 L["Ignore Disconnected"] = "Ignore Disconnected"
@@ -1086,6 +1087,7 @@ L["Overlay Latency"] = "Overlay Latency"
 L["Pad"] = "Pad"
 L["Pad Mode"] = "Pad Mode"
 L["Pad to"] = "Pad to"
+L["Pandaren"] = "Pandaren"
 L["Paragon Reputation"] = "Paragon Reputation"
 L["Paragon Reward Pending"] = "Paragon Reward Pending"
 L["Parent Frame"] = "Parent Frame"
@@ -1135,6 +1137,7 @@ L["Power (%)"] = "Power (%)"
 L["Power Deficit"] = "Power Deficit"
 L["Power Type"] = "Power Type"
 L["Precision"] = "Precision"
+L["Prefix instance IDs with 'i'."] = "Prefix instance IDs with 'i'."
 L["Preset"] = "Preset"
 L["Primary Stats"] = "Primary Stats"
 L["Prince Malchezaar"] = "Prince Malchezaar"
@@ -1276,8 +1279,8 @@ L["Second Value of Tooltip Text"] = "Second Value of Tooltip Text"
 L["Secondary Stats"] = "Secondary Stats"
 L["Seconds"] = "Seconds"
 L[ [=[Secure frame detected. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = [=[Secure frame detected. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=]
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = [=[Secure frame detected. Find more information:
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=]
 L["Select Frame"] = "Select Frame"
 L["Select the type of timer to filter"] = "Select the type of timer to filter"
 L["Selection Mode"] = "Selection Mode"
@@ -1639,7 +1642,7 @@ L["Warning: Full Scan auras checking for both name and spell id can't be convert
 L["Warning: Name info is now available via %affected, %unaffected. Number of affected group members via %unitCount. Some options behave differently now. This is not automatically adjusted."] = "Warning: Name info is now available via %affected, %unaffected. Number of affected group members via %unitCount. Some options behave differently now. This is not automatically adjusted."
 L["Warning: Tooltip values are now available via %tooltip1, %tooltip2, %tooltip3 instead of %s. This is not automatically adjusted."] = "Warning: Tooltip values are now available via %tooltip1, %tooltip2, %tooltip3 instead of %s. This is not automatically adjusted."
 L["WeakAuras Built-In (63:42 | 3:07 | 10 | 2.4)"] = "WeakAuras Built-In (63:42 | 3:07 | 10 | 2.4)"
-L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."] = "WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."
+L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."] = "WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."
 L[ [=[WeakAuras has detected that it has been downgraded.
 Your saved auras may no longer work properly.
 Would you like to run the |cffff0000EXPERIMENTAL|r repair tool? This will overwrite any changes you have made since the last database upgrade.
@@ -1661,6 +1664,7 @@ L["Weapon Enchant / Fishing Lure"] = "Weapon Enchant / Fishing Lure"
 L["Whisper"] = "Whisper"
 L["Width"] = "Width"
 L["Wobble"] = "Wobble"
+L["Worgen"] = "Worgen"
 L["World Boss"] = "World Boss"
 L["World Bosses"] = "World Bosses"
 L["Wrap"] = "Wrap"

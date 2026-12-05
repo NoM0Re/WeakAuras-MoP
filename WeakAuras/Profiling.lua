@@ -217,13 +217,9 @@ local RegisterProfile = function(startType)
   local delayedStart
   if startType == "encounter" then
     RealTimeProfilingWindow:UnregisterAllEvents()
-    if WeakAuras.IsDBMRegistered() then
-      prettyPrint(L["Your next encounter will automatically be profiled."])
-    else
-      prettyPrint(L["Your next instance of combat will automatically be profiled."])
-      RealTimeProfilingWindow:RegisterEvent("PLAYER_REGEN_DISABLED")
-      RealTimeProfilingWindow:RegisterEvent("PLAYER_REGEN_ENABLED")
-    end
+    prettyPrint(L["Your next encounter will automatically be profiled."])
+    RealTimeProfilingWindow:RegisterEvent("ENCOUNTER_START")
+    RealTimeProfilingWindow:RegisterEvent("ENCOUNTER_END")
     currentProfileState = startType
     delayedStart = true
   elseif startType == "combat" then
@@ -334,18 +330,14 @@ local function AutoStartStopProfiling(frame, event)
     WeakAuras.StartProfile("autostart")
   elseif event == "PLAYER_REGEN_ENABLED" then
     WeakAuras.StopProfile()
-  end
-end
-RealTimeProfilingWindow:SetScript("OnEvent", AutoStartStopProfiling)
-
-function Private.ProfileEncounterEvent(event)
-  if event == "ENCOUNTER_START" and currentProfileState == "encounter" then
+  elseif event == "ENCOUNTER_START" and currentProfileState == "encounter" then
     WeakAuras.StartProfile("autostart")
     stopOnEncounterEnd = true
   elseif event == "ENCOUNTER_END" and currentProfileState == "profiling" and stopOnEncounterEnd then
     WeakAuras.StopProfile()
   end
 end
+RealTimeProfilingWindow:SetScript("OnEvent", AutoStartStopProfiling)
 
 local function ColoredSpike(spike)
   local r, g, b

@@ -1955,6 +1955,7 @@ globals = {
 	"GetCurrentMapZone",
 	"GetCurrentRefresh",
 	"GetCurrentRegion",
+	"GetCurrentResolution",
 	"GetCurrentTitle",
 	"GetCursorInfo",
 	"GetCursorMoney",
@@ -2580,6 +2581,7 @@ globals = {
 	"GetScenariosChoiceOrder",
 	"GetSchoolString",
 	"GetScreenHeight",
+	"GetScreenResolutions",
 	"GetScreenWidth",
 	"GetScriptCPUUsage",
 	"GetSecondsUntilParentalControlsKick",
@@ -19575,7 +19577,7 @@ globals = {
 	"SecondsFormatterConstants", "ConvertSecondsToUnits", "SecondsToClock",
 	"MinutesToTime", "FormatShortDate", "NUMBER_ABBREVIATION_DATA", "GetLocalizedNumberAbbreviationData",
 	"WeakAurasProfilingReportTitleText", "WeakAurasRealTimeProfiling", "WeakAurasRealTimeProfilingTitleText",
-	"NUM_CHAT_WINDOWS","GetNumGlyphSockets", "GetGlyphLink", "GetGlyphSocketInfo",
+	"NUM_CHAT_WINDOWS","GetNumGlyphSockets", "GetGlyphLink", "GetGlyphSocketInfo", "GetNumGlyphs", "GetGlyphInfo", "GetEclipseDirection",
 	"CopyToClipboard", "ChatFrame_OpenChat", "ChatTypeInfo",
 	"EditBox_ClearFocus", "EditBox_ClearHighlight", "EditBox_HighlightText", "AwesomeCVar"
 }

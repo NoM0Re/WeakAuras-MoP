@@ -9,7 +9,8 @@ local M = {}
 local forkReplacementRules = {
   {
     upstream = "WeakAuras/WeakAuras2",
-    fork = "NoM0Re/WeakAuras-WotLK",
+    fork = "NoM0Re/WeakAuras-MoP",
+    legacy = "NoM0Re/WeakAuras-WotLK",
   },
   {
     upstream = "discord.gg/weakauras",
@@ -362,6 +363,9 @@ local function toUpstreamVariant(value)
   local result = value
   for _, rule in ipairs(forkReplacementRules) do
     result = replacePlain(result, rule.fork, rule.upstream)
+    if rule.legacy then
+      result = replacePlain(result, rule.legacy, rule.upstream)
+    end
   end
   return result
 end
@@ -370,6 +374,9 @@ local function applyForkReplacements(value)
   local result = value
   for _, rule in ipairs(forkReplacementRules) do
     result = replacePlain(result, rule.upstream, rule.fork)
+    if rule.legacy then
+      result = replacePlain(result, rule.legacy, rule.fork)
+    end
   end
   return result
 end
@@ -471,6 +478,10 @@ local function parseLocaleAssignments(text, filename)
 
       assignments[#assignments + 1] = {
         key = tokens[index + 2].value,
+        keyStart = tokens[index + 2].start,
+        keyFinish = tokens[index + 2].finish,
+        valueStart = valueToken.start,
+        valueFinish = valueToken.finish,
         line = tokens[index].line,
         start = startPosition,
         finish = lineFinish(text, tokens[lastTokenIndex].finish),
@@ -496,20 +507,36 @@ local function cleanLocaleContent(text, filename, usedKeys, keyReplacements)
   local replaced = {}
   local output = {}
   local cursor = 1
+  local definedKeys = {}
   for _, assignment in ipairs(assignments) do
-    if not usedKeys[assignment.key] then
+    definedKeys[assignment.key] = true
+  end
+  for _, assignment in ipairs(assignments) do
+    local key = assignment.key
+    local replacement = keyReplacements and keyReplacements[key]
+    if (replacement and definedKeys[replacement]) or (not replacement and not usedKeys[key]) then
       output[#output + 1] = text:sub(cursor, assignment.start - 1)
       cursor = assignment.finish + 1
       removed[#removed + 1] = assignment
-    elseif keyReplacements and keyReplacements[assignment.key] then
-      output[#output + 1] = text:sub(cursor, assignment.start - 1)
-      output[#output + 1] = applyForkReplacements(text:sub(assignment.start, assignment.finish))
-      cursor = assignment.finish + 1
-      replaced[#replaced + 1] = {
-        key = assignment.key,
-        replacement = keyReplacements[assignment.key],
-        line = assignment.line,
-      }
+    else
+      local value = text:sub(assignment.valueStart, assignment.valueFinish)
+      local newValue = applyForkReplacements(value)
+      if replacement or newValue ~= value then
+        if replacement then
+          output[#output + 1] = text:sub(cursor, assignment.keyStart - 1)
+          output[#output + 1] = applyForkReplacements(text:sub(assignment.keyStart, assignment.keyFinish))
+          cursor = assignment.keyFinish + 1
+          definedKeys[replacement] = true
+        end
+        output[#output + 1] = text:sub(cursor, assignment.valueStart - 1)
+        output[#output + 1] = newValue
+        cursor = assignment.valueFinish + 1
+        replaced[#replaced + 1] = {
+          key = key,
+          replacement = replacement,
+          line = assignment.line,
+        }
+      end
     end
   end
   output[#output + 1] = text:sub(cursor)
@@ -662,6 +689,8 @@ function M.run(options)
 
   local parsedLocales = {}
   local baselineKeys = {}
+  local protectedKeys = {}
+  local rewritableBaselineKeys = {}
   local protectedCount = 0
   for _, path in ipairs(definitionLocaleFiles) do
     local content, readErr = readFile(joinPath(root, path))
@@ -681,6 +710,11 @@ function M.run(options)
     if customLocale or path:match("/Locales/enUS%.lua$") then
       for _, assignment in ipairs(assignments) do
         baselineKeys[assignment.key] = true
+        if customLocale then
+          protectedKeys[assignment.key] = true
+        elseif target then
+          rewritableBaselineKeys[assignment.key] = true
+        end
       end
     end
     parsedLocales[#parsedLocales + 1] = {
@@ -692,21 +726,33 @@ function M.run(options)
     }
   end
 
-  local missing = {}
-  local keysToKeep = {}
-  local keyReplacements = {}
+  local targetsByUpstreamKey = {}
   for key in pairs(usedKeys) do
-    keysToKeep[key] = true
     local upstreamKey = toUpstreamVariant(key)
-    if baselineKeys[key] then
-      -- Exact custom definitions, especially zLocales, always win.
-    elseif upstreamKey ~= key and baselineKeys[upstreamKey] and not usedKeys[upstreamKey] then
-      if keyReplacements[upstreamKey] and keyReplacements[upstreamKey] ~= key then
-        return nil, string.format("multiple used locale keys map to %s", keyDisplay(upstreamKey))
+    if not protectedKeys[key] and upstreamKey ~= key and applyForkReplacements(upstreamKey) == key then
+      targetsByUpstreamKey[upstreamKey] = key
+    end
+  end
+
+  local keyReplacements = {}
+  for _, locale in ipairs(parsedLocales) do
+    if locale.target and not locale.protected then
+      for _, assignment in ipairs(locale.assignments) do
+        local key = assignment.key
+        local targetKey = not usedKeys[key] and targetsByUpstreamKey[toUpstreamVariant(key)]
+        if targetKey then
+          keyReplacements[key] = targetKey
+          if rewritableBaselineKeys[key] then
+            baselineKeys[targetKey] = true
+          end
+        end
       end
-      keysToKeep[upstreamKey] = true
-      keyReplacements[upstreamKey] = key
-    else
+    end
+  end
+
+  local missing = {}
+  for key in pairs(usedKeys) do
+    if not baselineKeys[key] then
       missing[#missing + 1] = key
     end
   end
@@ -717,7 +763,7 @@ function M.run(options)
   local replacedCount = 0
   for _, locale in ipairs(parsedLocales) do
     if locale.target and not locale.protected then
-      local cleaned, removed, cleanErr, replaced = cleanLocaleContent(locale.content, locale.path, keysToKeep, keyReplacements)
+      local cleaned, removed, cleanErr, replaced = cleanLocaleContent(locale.content, locale.path, usedKeys, keyReplacements)
       if not cleaned then
         return nil, cleanErr
       end
@@ -739,13 +785,17 @@ function M.run(options)
       output(string.format("REMOVED %s:%d %s", change.path, assignment.line, keyDisplay(assignment.key)))
     end
     for _, replacement in ipairs(change.replaced) do
-      output(string.format(
-        "REPLACED %s:%d %s -> %s",
-        change.path,
-        replacement.line,
-        keyDisplay(replacement.key),
-        keyDisplay(replacement.replacement)
-      ))
+      if replacement.replacement then
+        output(string.format(
+          "REPLACED %s:%d %s -> %s",
+          change.path,
+          replacement.line,
+          keyDisplay(replacement.key),
+          keyDisplay(replacement.replacement)
+        ))
+      else
+        output(string.format("REPLACED links in %s:%d %s", change.path, replacement.line, keyDisplay(replacement.key)))
+      end
     end
   end
 

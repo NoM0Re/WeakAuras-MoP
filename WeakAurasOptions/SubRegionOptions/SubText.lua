@@ -121,7 +121,7 @@ local function createOptions(parentData, data, index, subIndex)
       values = OptionsPrivate.Private.font_flags,
       desc = function()
         if data.text_fontType == "SLUG" or data.text_fontType == "OUTLINE|SLUG" then
-          return OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."])
+          return OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."])
         end
       end,
     },
@@ -222,7 +222,7 @@ local function createOptions(parentData, data, index, subIndex)
       type = "toggle",
       width = WeakAuras.normalWidth - indentWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Smooth Font"]),
-      desc = OptionsPrivate.AddCompatibilityNote(L["Smooths text height, preventing it from snapping to the nearest whole number when scaled."], nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote(L["Smooths text height, preventing it from snapping to the nearest whole number when scaled."], nil, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       order = 46,
       hidden = hiddenFontExtra
     },
@@ -292,8 +292,7 @@ local function createOptions(parentData, data, index, subIndex)
     rotateText = {
       type = "select",
       width = WeakAuras.normalWidth - indentWidth,
-      name = OptionsPrivate.SetOptionTextDisabled(L["Rotate Text"]),
-      desc = OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      name = L["Rotate Text"],
       values = OptionsPrivate.Private.text_rotate_types,
       order = 50,
       hidden = hiddenFontExtra
@@ -577,7 +576,7 @@ local function createOptions(parentData, data, index, subIndex)
   }
 
   OptionsPrivate.commonOptions.AddCodeOption(commonTextOptions, parentData, L["Custom Function"], "customText",
-                          "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Code-Blocks#custom-text",
+                          "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Code-Blocks#custom-text",
                           4,  hideCustomTextOption, {"customText"}, false)
 
   -- Add Text Format Options

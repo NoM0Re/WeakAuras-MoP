@@ -32,7 +32,7 @@ L["|cFFFF0000Not|r Spell Known"] = "|cFFFF0000未|r学会的法术"
 L[ [=[|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r
 COMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.
 Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000不再支持未过滤的 COMBAT_LOG_EVENT_UNFILTERED|r 未经过滤的 COMBAT_LOG_EVENT_UNFILTERED 已被禁用，因为它对性能影响很大。更多信息：https://github.com/WeakAuras/WeakAuras2/wiki/Custom-Triggers#events"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events]=] ] = "|cFFFF0000不再支持未过滤的 COMBAT_LOG_EVENT_UNFILTERED|r 未经过滤的 COMBAT_LOG_EVENT_UNFILTERED 已被禁用，因为它对性能影响很大。更多信息：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events"
 L["|cFFffcc00Extra Options:|r %s"] = "|cFFffcc00额外选项：|r%s"
 L["|cFFffcc00Extra Options:|r None"] = "|cFFffcc00额外选项：|r无"
 L[ [=[• |cff00ff00Player|r, |cff00ff00Target|r, |cff00ff00Focus|r, and |cff00ff00Pet|r correspond directly to those individual unitIDs.
@@ -270,7 +270,7 @@ L["Callback function"] = "回调函数"
 L["Can be used for e.g. checking if \"boss1target\" is the same as \"player\"."] = "可以用来检测类似于一号首领的目标（boss1target）是不是玩家自身（player）之类的信息。"
 L["Cancel"] = "取消"
 L[ [=[Cannot change secure frame in combat lockdown. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "无法在战斗中更改安全框架。请查阅：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "无法在战斗中更改安全框架。请查阅：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Can't schedule timer with %i, due to a World of Warcraft bug with high computer uptime. (Uptime: %i). Please restart your computer."] = "由于计算机长时间开机造成的魔兽世界故障，无法设置 %i 秒后的计时器。（开机时间：%i）。请重启你的计算机。"
 L["Capped"] = "已达上限"
 L["Capped at Season Max"] = "已达赛季上限"
@@ -519,7 +519,7 @@ L["Equipped"] = "已装备"
 L["Eredar Twins"] = "艾瑞达双子"
 L["Error"] = "错误"
 L[ [=[Error '%s' created a secure clone. We advise deleting the aura. For more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "错误：'%s'创建了一个安全克隆。我们建议删除此光环。请查阅：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "错误：'%s'创建了一个安全克隆。我们建议删除此光环。请查阅：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Error decoding."] = "解码错误。"
 L["Error decompressing"] = "解压错误。"
 L["Error decompressing. This doesn't look like a WeakAuras import."] = "解压错误。这不像一个WeakAuras导入字符串。"
@@ -705,7 +705,7 @@ L["Icon Function"] = "图标函数"
 L["Icon Function (fallback state)"] = "图标函数（后备状态）"
 L["Id"] = "ID"
 L["ID"] = "ID"
-L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/weakauras!"] = "如果你需要进一步的协助，请在 GitHub 上提交工单或是访问我们的 Discord：https://discord.gg/weakauras！"
+L["If you require additional assistance, please open a ticket on GitHub or visit our Discord at https://discord.gg/UXSc7nt!"] = "如果你需要进一步的协助，请在 GitHub 上提交工单或是访问我们的 Discord：https://discord.gg/UXSc7nt！"
 L["Ignis the Furnace Master"] = "掌炉者伊格尼斯"
 L["Ignore Dead"] = "忽略已死亡"
 L["Ignore Disconnected"] = "忽略已离线"
@@ -1275,7 +1275,7 @@ L["Second Value of Tooltip Text"] = "鼠标提示文本的第二项值"
 L["Secondary Stats"] = "副属性"
 L["Seconds"] = "秒"
 L[ [=[Secure frame detected. Find more information:
-https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames]=] ] = "检测到安全框架。请查阅：https://github.com/WeakAuras/WeakAuras2/wiki/Protected-Frames"
+https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames]=] ] = "检测到安全框架。请查阅：https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
 L["Select Frame"] = "选择框体"
 L["Select the type of timer to filter"] = "选择计时器类型过滤"
 L["Selection Mode"] = "选择模式"
@@ -1633,7 +1633,7 @@ L["Warning: Full Scan auras checking for both name and spell id can't be convert
 L["Warning: Name info is now available via %affected, %unaffected. Number of affected group members via %unitCount. Some options behave differently now. This is not automatically adjusted."] = "警告：现在名称信息通过 %affected, %unaffected，受影响的团队成员数量通过 %unitCount 提供。一些选项的工作方式发生了变化，且不会自动进行调整。"
 L["Warning: Tooltip values are now available via %tooltip1, %tooltip2, %tooltip3 instead of %s. This is not automatically adjusted."] = "警告：鼠标提示值现在将通过 %tooltip1, %tooltip2, %tooltip3 显示（取代通过 %s ）。这些变化将不会自动调整。"
 L["WeakAuras Built-In (63:42 | 3:07 | 10 | 2.4)"] = "WeakAuras内置格式 （63:42 | 3:07 | 10 | 2.4）"
-L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/weakauras."] = "WeakAuras 检测到设置项为空。如果这是意料之外的，请在 https://discord.gg/weakauras 上寻求帮助。"
+L["WeakAuras has detected empty settings. If this is unexpected, ask for assistance on https://discord.gg/UXSc7nt."] = "WeakAuras 检测到设置项为空。如果这是意料之外的，请在 https://discord.gg/UXSc7nt 上寻求帮助。"
 L[ [=[WeakAuras has detected that it has been downgraded.
 Your saved auras may no longer work properly.
 Would you like to run the |cffff0000EXPERIMENTAL|r repair tool? This will overwrite any changes you have made since the last database upgrade.

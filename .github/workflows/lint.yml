@@ -3,10 +3,13 @@ name: lint
 on:
   push:
     paths:
-      - '.github/workflows/**.yml'
+      - '.github/workflows/lint.yml'
+      - '.luacheckrc'
       - '**.lua'
   pull_request:
     paths:
+      - '.github/workflows/lint.yml'
+      - '.luacheckrc'
       - '**.lua'
 
 jobs:
@@ -63,4 +66,4 @@ jobs:
         rm -rf $GITHUB_WORKSPACE/luarocks-${{ env.LUAROCKS_VERSION }}
 
     - name: Luacheck
-      run: .luarocks/bin/luacheck .
+      run: .luarocks/bin/luacheck . -q

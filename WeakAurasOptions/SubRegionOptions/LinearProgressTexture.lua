@@ -65,7 +65,7 @@ local function createOptions(parentData, data, index, subIndex)
       type = "select",
       width = WeakAuras.normalWidth,
       name = OptionsPrivate.SetOptionTextDisabled(L["Texture Wrap"]),
-      desc = OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]),
+      desc = OptionsPrivate.AddCompatibilityNote(nil, nil, L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]),
       order = 5,
       values = OptionsPrivate.Private.texture_wrap_types,
     },

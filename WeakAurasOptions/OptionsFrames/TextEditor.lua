@@ -588,32 +588,6 @@ local function ConstructTextEditor(frame)
     end
   end
 
-  local function loadBlizzardAPIDocumentation()
-    local apiAddonName = "APIDocumentation"
-    local _, loaded = IsAddOnLoaded(apiAddonName)
-    if not loaded then
-      local ok, ret = LoadAddOn(apiAddonName)
-      if not ok then
-        local messages = { L["AddOn: APIDocumentation is %s."]:format(ret) }
-        if ret == "DISABLED" then
-          table.insert(messages, L["Please enable it in your AddOn list."])
-        elseif ret == "MISSING" then
-          table.insert(messages, L["Please install it."])
-        end
-        WeakAuras.prettyPrint(table.concat(messages, " "))
-        return
-      end
-    end
-    if type(APIDocumentation) ~= "table" or type(APIDocumentation.systems) ~= "table" then
-      WeakAuras.prettyPrint(L["AddOn: APIDocumentation is not loaded correctly."])
-      return
-    end
-    if #APIDocumentation.systems == 0 then
-      APIDocumentation:OnLoad()
-    end
-    return true
-  end
-
   local function addLine(results, apiInfo)
     local name
     if apiInfo.Type == "System" then
@@ -630,9 +604,9 @@ local function ConstructTextEditor(frame)
     table.insert(results, { name = name, apiInfo = apiInfo })
   end
 
-  local function APIListSystems()
+  local function APIListSystems(documentation)
     local results = {}
-    for i, systemInfo in ipairs(APIDocumentation.systems) do
+    for i, systemInfo in ipairs(documentation.systems) do
       if (systemInfo.Namespace or systemInfo.Type == "ScriptObject") and #systemInfo.Functions > 0 then
         addLine(results, systemInfo)
       end
@@ -643,7 +617,7 @@ local function ConstructTextEditor(frame)
     return results
   end
 
-  local function APISearch(word)
+  local function APISearch(documentation, word)
     local lowerWord = word:lower()
     local results = {}
 
@@ -653,7 +627,7 @@ local function ConstructTextEditor(frame)
     local nsName, rest = lowerWord:match("^([%w%_]+)(.*)")
     local funcName = rest and rest:match("^[%.:]([%w%_]+)")
 
-    for _, systemInfo in ipairs(APIDocumentation.systems) do
+    for _, systemInfo in ipairs(documentation.systems) do
       -- search for namespaceName or namespaceName.functionName
       local systemName = systemInfo.Namespace or (systemInfo.Type == "ScriptObject" and systemInfo.Name)
       local systemMatch = nsName and #nsName >= 4
@@ -708,40 +682,35 @@ local function ConstructTextEditor(frame)
 
   local lastSearch = nil
   makeAPISearch = function(apiToSearchFor)
-    if not loadBlizzardAPIDocumentation() then
-      return
-    end
+    local documentation = LAAC:GetDocumentation()
     local results
     if not apiToSearchFor or #apiToSearchFor < 4 then
       if lastSearch == "" then return end
-      results = APIListSystems()
+      results = documentation and APIListSystems(documentation) or {}
       lastSearch = ""
     else
       if lastSearch == apiToSearchFor then return end
-      results = APISearch(apiToSearchFor)
+      results = documentation and APISearch(documentation, apiToSearchFor) or LAAC:SearchClientFunctions(apiToSearchFor)
       lastSearch = apiToSearchFor
     end
     apiSearchScroll:ReleaseChildren()
     for _, element in ipairs(results) do
       local apiInfo = element.apiInfo
-      if apiInfo then
-        local button = AceGUI:Create("WeakAurasSnippetButton")
-        button:SetTitle(element.name)
-        button:SetEditable(false)
-        button:SetHeight(20)
-        button:SetRelativeWidth(1)
-        if apiInfo.Type ~= "System" and apiInfo.Type ~= "ScriptObject" and apiInfo.GetDetailedOutputLines then
-          local desc = table.concat(apiInfo:GetDetailedOutputLines(), "\n")
-          button:SetDescription(desc)
-        else
-          button:SetDescription()
-        end
-        button.name = element.name
-        button.editor = editor
-        button.isSystem = apiInfo.Type == "System" or apiInfo.Type == "ScriptObject"
-        button:SetCallback("OnClick", snippetOnClickCallback)
-        apiSearchScroll:AddChild(button)
+      local button = AceGUI:Create("WeakAurasSnippetButton")
+      button:SetTitle(element.name)
+      button:SetEditable(false)
+      button:SetHeight(20)
+      button:SetRelativeWidth(1)
+      button.isSystem = apiInfo and (apiInfo.Type == "System" or apiInfo.Type == "ScriptObject")
+      if apiInfo and not button.isSystem and apiInfo.GetDetailedOutputLines then
+        button:SetDescription(table.concat(apiInfo:GetDetailedOutputLines(), "\n"))
+      else
+        button:SetDescription()
       end
+      button.name = element.name
+      button.editor = editor
+      button:SetCallback("OnClick", snippetOnClickCallback)
+      apiSearchScroll:AddChild(button)
     end
   end
 
@@ -759,6 +728,7 @@ local function ConstructTextEditor(frame)
         apiSearchFrame:SetPoint("TOPLEFT", group.frame, "TOPRIGHT", 20, 0)
         apiSearchFrame:SetPoint("BOTTOMLEFT", group.frame, "BOTTOMRIGHT", 20, 0)
         filterInput:SetFocus()
+        makeAPISearch(filterInput:GetText())
         if snippetsFrame and snippetsFrame:IsShown() then
           snippetsFrame:Hide()
         end

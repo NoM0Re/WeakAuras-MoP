@@ -71,7 +71,6 @@ local timer = WeakAuras.timer;
 local events = {}
 local loaded_events = {}
 local loaded_unit_events = {};
-local unitEventProviders = {}
 local watched_trigger_events = Private.watched_trigger_events
 local delayTimerEvents = {}
 local loaded_auras = {}; -- id to bool map
@@ -1337,12 +1336,6 @@ local frame = CreateFrame("Frame");
 frame.unitFrames = {};
 Private.frames["WeakAuras Generic Trigger Frame"] = frame;
 frame:RegisterEvent("PLAYER_ENTERING_WORLD");
-if WeakAuras.IsAwesomeEnabled() then
-  frame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-  frame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-  genericTriggerRegisteredEvents["NAME_PLATE_UNIT_ADDED"] = true;
-  genericTriggerRegisteredEvents["NAME_PLATE_UNIT_REMOVED"] = true;
-end
 genericTriggerRegisteredEvents["PLAYER_ENTERING_WORLD"] = true;
 frame:SetScript("OnEvent", HandleEvent);
 
@@ -1391,12 +1384,7 @@ local function MultiUnitLoop(Func, unit, includePets, ...)
       Func(unit..i, ...)
     end
   elseif unit == "nameplate" then
-    if not WeakAuras.IsAwesomeEnabled() then
-      return
-    end
-    for i = 1, 100 do
-      Func(unit..i, ...)
-    end
+    return
   elseif unit == "group" then
     if includePets ~= "PetsOnly" then
       Func("player", ...)
@@ -1559,28 +1547,23 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
   end
 
   for event in pairs(eventsToRegister) do
-    if unitEventProviders[event] then
-      unitEventProviders[event]()
-    else
-      pcall(frame.RegisterEvent, frame, event)
-    end
-    genericTriggerRegisteredEvents[event] = true;
+    pcall(frame.RegisterEvent, frame, event)
+    genericTriggerRegisteredEvents[event] = true
   end
 
   for unit, events in pairs(unitEventsToRegister) do
+    if not frame.unitFrames[unit] then
+      frame.unitFrames[unit] = CreateFrame("Frame")
+      frame.unitFrames[unit].unit = unit
+      frame.unitFrames[unit]:SetScript("OnEvent", HandleUnitEvent)
+    end
+    local unitFrame = frame.unitFrames[unit]
     for event in pairs(events) do
-      if unitEventProviders[event] then
-        unitEventProviders[event]()
-      else
-        if not frame.unitFrames[unit] then
-          frame.unitFrames[unit] = CreateFrame("Frame")
-          frame.unitFrames[unit].unit = unit
-          frame.unitFrames[unit]:SetScript("OnEvent", HandleUnitEvent);
-        end
-        pcall(frame.unitFrames[unit].RegisterEvent, frame.unitFrames[unit], event)
+      if not pcall(unitFrame.RegisterUnitEvent, unitFrame, event, unit) then
+        pcall(unitFrame.RegisterEvent, unitFrame, event)
       end
-      genericTriggerRegisteredUnitEvents[unit] = genericTriggerRegisteredUnitEvents[unit] or {};
-      genericTriggerRegisteredUnitEvents[unit][event] = true;
+      genericTriggerRegisteredUnitEvents[unit] = genericTriggerRegisteredUnitEvents[unit] or {}
+      genericTriggerRegisteredUnitEvents[unit][event] = true
     end
   end
 
@@ -1689,7 +1672,6 @@ function GenericTrigger.Add(data, region)
   watched_trigger_events[id] = nil
 
   local warnAboutCLEUEvents = false
-  local warnEncounterEvent = false
 
   for triggernum, triggerData in ipairs(data.triggers) do
     local trigger, untrigger = triggerData.trigger, triggerData.untrigger
@@ -1733,8 +1715,6 @@ function GenericTrigger.Add(data, region)
               if not(Private.subevent_actual_prefix_types[trigger.subeventPrefix]) then
                 trigger.subeventSuffix = "";
               end
-            elseif (trigger.event == "Encounter Events") and not WeakAuras.IsDBMRegistered() then
-              warnEncounterEvent = true
             end
 
             prototype = event_prototypes[trigger.event]
@@ -1982,17 +1962,12 @@ function GenericTrigger.Add(data, region)
 
   if warnAboutCLEUEvents then
     Private.AuraWarnings.UpdateWarning(data.uid, "spammy_event_warning", "error",
-                L["|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r\nCOMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.\nFind more information:\nhttps://github.com/NoM0Re/WeakAuras-WotLK/wiki/Custom-Triggers#events"])
+                L["|cFFFF0000Support for unfiltered COMBAT_LOG_EVENT_UNFILTERED is deprecated|r\nCOMBAT_LOG_EVENT_UNFILTERED without a filter are disabled as it’s very performance costly.\nFind more information:\nhttps://github.com/NoM0Re/WeakAuras-MoP/wiki/Custom-Triggers#events"])
   else
     Private.AuraWarnings.UpdateWarning(data.uid, "spammy_event_warning")
   end
 
-  if warnEncounterEvent then
-    Private.AuraWarnings.UpdateWarning(data.uid, "dbm_required_for_encounter_events", "error",
-                L["|cFFFF0000Encounter Trigger requires Deadly Boss Mods (DBM) to be installed and up to date.|r"])
-  else
-    Private.AuraWarnings.UpdateWarning(data.uid, "dbm_required_for_encounter_events")
-  end
+
 end
 
 do
@@ -2193,7 +2168,7 @@ do
     swingTriggerUpdate()
   end
 
-  local function swingTimerCLEUCheck(ts, event, sourceGUID, _, _, destGUID, _, _, ...)
+  local function swingTimerCLEUCheck(ts, event, _, sourceGUID, _, _, _, destGUID, _, _, _, ...)
     Private.StartProfileSystem("generictrigger swing");
     if(sourceGUID == selfGUID) then
       if event == "SPELL_EXTRA_ATTACKS" then
@@ -2669,6 +2644,7 @@ do
     spellCdsRune = CreateSpellCDHandler(),
     spellCdsOnlyCooldown = CreateSpellCDHandler(),
     spellCdsOnlyCooldownRune = CreateSpellCDHandler(),
+    spellCdsCharges = CreateSpellCDHandler(),
 
     -- Helper functions
     AddSpellId = function(self, spellId)
@@ -2682,12 +2658,15 @@ do
       local spellDetail = self.data[spellId]
       spellDetail.known = WeakAuras.IsSpellKnownIncludingPet(spellId)
 
-      local startTime, duration, unifiedCooldownBecauseRune,
-            startTimeCooldown, durationCooldown, cooldownBecauseRune,
+      local charges, maxCharges, startTime, duration, unifiedCooldownBecauseRune,
+            startTimeCooldown, durationCooldown, cooldownBecauseRune, startTimeCharges, durationCharges,
             spellCount, paused
             = WeakAuras.GetSpellCooldownUnified(spellId, GetRuneDuration());
 
+      spellDetail.charges = charges
+      spellDetail.chargesMax = maxCharges
       spellDetail.count = spellCount
+      self.spellCdsCharges:HandleSpell(spellId, startTimeCharges, durationCharges, false)
       self.spellCds:HandleSpell(spellId, startTime, duration, paused)
       if not unifiedCooldownBecauseRune then
         self.spellCdsRune:HandleSpell(spellId, startTime, duration, paused)
@@ -2734,8 +2713,8 @@ do
     end,
 
     CheckSpellCooldown = function(self, spellId, runeDuration)
-      local startTime, duration, unifiedCooldownBecauseRune,
-        startTimeCooldown, durationCooldown, cooldownBecauseRune,
+      local charges, maxCharges, startTime, duration, unifiedCooldownBecauseRune,
+        startTimeCooldown, durationCooldown, cooldownBecauseRune, startTimeCharges, durationCharges,
         spellCount, paused
         = WeakAuras.GetSpellCooldownUnified(spellId, runeDuration);
 
@@ -2743,8 +2722,10 @@ do
 
       local spellDetail = self.data[spellId]
 
-      local chargesChanged = spellDetail.count ~= spellCount
-      local chargesDifference = (spellCount or 0) - (spellDetail.count or 0)
+      local chargesChanged = spellDetail.charges ~= charges or spellDetail.chargesMax ~= maxCharges or spellDetail.count ~= spellCount
+      local chargesDifference = (charges or spellCount or 0) - (spellDetail.charges or spellDetail.count or 0)
+      spellDetail.charges = charges
+      spellDetail.chargesMax = maxCharges
       spellDetail.count = spellCount
       if chargesDifference ~= 0 then
         if chargesDifference > 0 then
@@ -2756,7 +2737,7 @@ do
         end
       end
 
-      local changed = false
+      local changed = self.spellCdsCharges:HandleSpell(spellId, startTimeCharges, durationCharges, false)
       changed = self.spellCds:HandleSpell(spellId, startTime, duration, paused) or changed
       if not unifiedCooldownBecauseRune then
         changed = self.spellCdsRune:HandleSpell(spellId, startTime, duration, paused) or changed
@@ -2777,7 +2758,7 @@ do
         end
 
         if (chargesDifference ~= 0 ) then
-          self:SendEventsForSpell(spellId, "SPELL_CHARGES_CHANGED", spellId, chargesDifference, spellCount or 0)
+          self:SendEventsForSpell(spellId, "SPELL_CHARGES_CHANGED", spellId, chargesDifference, charges or spellCount or 0)
         end
       end
     end,
@@ -2820,7 +2801,7 @@ do
       if not spellDetail.known and not ignoreSpellKnown then
         return
       end
-      return spellDetail.count, spellDetail.count, spellDetail.count, spellDetail.chargeGainTime, spellDetail.chargeLostTime
+      return spellDetail.charges, spellDetail.chargesMax, spellDetail.count, spellDetail.chargeGainTime, spellDetail.chargeLostTime
     end,
 
     GetSpellCooldown = function(self, spellId, ignoreRuneCD, showgcd, ignoreSpellKnown, track)
@@ -2834,6 +2815,8 @@ do
         else
           startTime, duration, paused, readyTime = self.spellCdsOnlyCooldown:FetchSpellCooldown(spellId)
         end
+      elseif track == "charges" then
+        startTime, duration, paused, readyTime = self.spellCdsCharges:FetchSpellCooldown(spellId)
       elseif (ignoreRuneCD) then
         startTime, duration, paused, readyTime = self.spellCdsRune:FetchSpellCooldown(spellId)
       else
@@ -2869,8 +2852,9 @@ do
     cdReadyFrame:RegisterEvent("RUNE_POWER_UPDATE");
     cdReadyFrame:RegisterEvent("RUNE_TYPE_UPDATE");
     cdReadyFrame:RegisterEvent("PLAYER_TALENT_UPDATE");
-    cdReadyFrame:RegisterEvent("CHARACTER_POINTS_CHANGED");
+    cdReadyFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
     cdReadyFrame:RegisterEvent("SPELL_UPDATE_COOLDOWN");
+    cdReadyFrame:RegisterEvent("SPELL_UPDATE_CHARGES")
     cdReadyFrame:RegisterEvent("SPELL_UPDATE_USABLE")
     cdReadyFrame:RegisterEvent("UNIT_SPELLCAST_SENT");
     cdReadyFrame:RegisterEvent("BAG_UPDATE_COOLDOWN");
@@ -2920,9 +2904,8 @@ do
       elseif event == "SPELL_UPDATE_USABLE" then
         Private.CheckItemCooldowns()
         Private.CheckItemSlotCooldowns()
-      elseif event == "SPELL_UPDATE_COOLDOWN" or event == "RUNE_POWER_UPDATE"
-        or event == "PLAYER_TALENT_UPDATE"
-        or event == "CHARACTER_POINTS_CHANGED" or event == "RUNE_TYPE_UPDATE"
+      elseif event == "SPELL_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_CHARGES" or event == "RUNE_POWER_UPDATE"
+        or event == "PLAYER_TALENT_UPDATE" or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "RUNE_TYPE_UPDATE"
       then
         if event == "SPELL_UPDATE_COOLDOWN" then
           mark_ACTIONBAR_UPDATE_COOLDOWN = nil
@@ -3151,10 +3134,13 @@ do
   ---@param runeDuration? number
   function WeakAuras.GetSpellCooldownUnified(id, runeDuration)
     local startTimeCooldown, durationCooldown, enabled = GetSpellCooldown(id)
-    enabled = enabled == 1 and true or false
+    local charges, maxCharges, startTimeCharges, durationCharges = GetSpellCharges(id)
+    enabled = enabled == 1
 
     startTimeCooldown = startTimeCooldown or 0;
     durationCooldown = durationCooldown or 0;
+    startTimeCharges = startTimeCharges or 0
+    durationCharges = durationCharges or 0
 
     -- WORKAROUND: Sometimes the API returns very high bogus numbers causing client freezes, discard them here. CurseForge issue #1008
     if (durationCooldown > 604800) then
@@ -3192,11 +3178,18 @@ do
     end
 
     local startTime, duration = startTimeCooldown, durationCooldown
+    if charges == maxCharges and charges ~= nil then
+      startTime, duration = 0, 0
+      startTimeCharges, durationCharges = 0, 0
+    elseif charges and (duration <= 1.5 or (duration == gcdDuration and startTime == gcdStart)) then
+      -- A short spell cooldown (or the GCD) should not hide the charge recovery.
+      startTime, duration = startTimeCharges, durationCharges
+      unifiedCooldownBecauseRune = false
+    end
 
     local count = GetSpellCount(id)
-
-    return startTime, duration, unifiedCooldownBecauseRune,
-           startTimeCooldown, durationCooldown, cooldownBecauseRune,
+    return charges, maxCharges, startTime, duration, unifiedCooldownBecauseRune,
+           startTimeCooldown, durationCooldown, cooldownBecauseRune, startTimeCharges, durationCharges,
            count, not enabled
   end
 
@@ -3457,6 +3450,54 @@ do
   end
 end
 
+do
+  local spellActivationSpells = {};
+  local spellActivationSpellsCurrent = {};
+  local spellActivationFrame;
+  local function InitSpellActivation()
+    spellActivationFrame = CreateFrame("Frame");
+    Private.frames["Spell Activation"] = spellActivationFrame;
+    spellActivationFrame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW");
+    spellActivationFrame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE");
+    spellActivationFrame:SetScript("OnEvent", function(self, event, spell)
+      Private.StartProfileSystem("generictrigger spell activation");
+      local spellName = GetSpellInfo(spell)
+      if (spellActivationSpells[spell] or spellActivationSpells[spellName]) then
+        local active = (event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
+        spellActivationSpellsCurrent[spell] = active
+        if spellName then
+          spellActivationSpellsCurrent[spellName] = active
+        end
+        if not WeakAuras.IsPaused() then
+          Private.ScanEventsByID("WA_UPDATE_OVERLAY_GLOW", spell)
+          if spellName then
+            Private.ScanEventsByID("WA_UPDATE_OVERLAY_GLOW", spellName)
+          end
+        end
+      end
+
+      Private.StopProfileSystem("generictrigger spell activation");
+    end);
+  end
+
+  ---@private
+  function WeakAuras.WatchSpellActivation(id)
+    if (not id) then
+      return;
+    end
+    if (not spellActivationFrame) then
+      InitSpellActivation();
+    end
+    spellActivationSpells[id] = true;
+  end
+
+  ---@param id number|string
+  ---@return boolean overlayGlowActive
+  function WeakAuras.SpellActivationActive(id)
+    return spellActivationSpellsCurrent[id];
+  end
+end
+
 local watchUnitChange
 
 -- Nameplates only distinguish between friends and everyone else
@@ -3493,12 +3534,7 @@ function WeakAuras.WatchUnitChange(unit)
     watchUnitChange:RegisterEvent("PLAYER_ROLES_ASSIGNED")
     watchUnitChange:RegisterEvent("UNIT_TARGET");
     watchUnitChange:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT");
-    watchUnitChange:RegisterEvent("PARTY_MEMBERS_CHANGED")
-    watchUnitChange:RegisterEvent("RAID_ROSTER_UPDATE")
-    if WeakAuras.IsAwesomeEnabled() then
-      watchUnitChange:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-      watchUnitChange:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-    end
+    watchUnitChange:RegisterEvent("GROUP_ROSTER_UPDATE")
     watchUnitChange:RegisterEvent("UNIT_FACTION")
     watchUnitChange:RegisterEvent("PLAYER_ENTERING_WORLD")
     watchUnitChange:RegisterEvent("UNIT_PET")
@@ -3655,7 +3691,7 @@ function WeakAuras.WatchUnitChange(unit)
       UNIT_TARGET = function(unit, eventsToSend)
         handleUnit(unit .. "target", eventsToSend, unitUpdate, markerInit, reactionInit)
       end,
-      RAID_ROSTER_UPDATE = function(_, eventsToSend)
+      GROUP_ROSTER_UPDATE = function(_, eventsToSend)
         for unit in pairs(Private.multiUnitUnits.group) do
           handleUnit(unit, eventsToSend, unitUpdate, markerInit, reactionInit)
         end
@@ -3671,7 +3707,6 @@ function WeakAuras.WatchUnitChange(unit)
         end
       end
     }
-    handleEvent.PARTY_MEMBERS_CHANGED = handleEvent.RAID_ROSTER_UPDATE
 
     watchUnitChange:SetScript("OnEvent", function(self, event, unit)
       Private.StartProfileSystem("generictrigger unit change");
@@ -4013,52 +4048,6 @@ do
 
 end
 
-do
-  local nameplateTargetFrame = nil
-  local nameplateTargets = {}
-
-  local function nameplateTargetOnEvent(self, event, unit)
-    if event == "NAME_PLATE_UNIT_ADDED" then
-      nameplateTargets[unit] = UnitGUID(unit.."-target") or true
-    elseif event == "NAME_PLATE_UNIT_REMOVED" then
-      nameplateTargets[unit] = nil
-    end
-  end
-
-  local tick_throttle = 0.2
-  local throttle_update = tick_throttle
-  local function nameplateTargetOnUpdate(self, delta)
-    throttle_update = throttle_update - delta
-    if throttle_update < 0 then
-      for unit, targetGUID in pairs(nameplateTargets) do
-        local newTargetGUID = UnitGUID(unit.."-target")
-        if (newTargetGUID == nil and targetGUID ~= true)
-        or (newTargetGUID ~= nil and targetGUID ~= newTargetGUID)
-        then
-          nameplateTargets[unit] = newTargetGUID or true
-          Private.ScanEvents("WA_UNIT_TARGET_NAME_PLATE", unit)
-        end
-      end
-      throttle_update = tick_throttle
-    end
-  end
-
-  Private.frames["Nameplate Target Handler"] = nameplateTargetFrame
-  ---@private
-  function WeakAuras.WatchForNameplateTargetChange()
-    if not WeakAuras.IsAwesomeEnabled() then
-      return
-    end
-    if not nameplateTargetFrame then
-      nameplateTargetFrame = CreateFrame("Frame")
-      nameplateTargetFrame:SetScript("OnUpdate", nameplateTargetOnUpdate)
-      nameplateTargetFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-      nameplateTargetFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
-      nameplateTargetFrame:SetScript("OnEvent", nameplateTargetOnEvent)
-    end
-  end
-end
-
 -- Mounted Frame
 do
   ---@class mountedFrame
@@ -4168,176 +4157,7 @@ do
   end
 end
 
-do
-  local Absorbs = LibStub("SpecializedAbsorbs-1.0")
-  local HealComm = LibStub("LibHealComm-4.0")
-  local clearedAbsorbGUID
-
-  ---@param unit UnitToken
-  ---@return number amount
-  local function UnitGetTotalAbsorbs(unit)
-    local guid = unit and UnitGUID(unit)
-    if not guid or guid == clearedAbsorbGUID then
-      return 0
-    end
-    return math.max(0, Absorbs.UnitTotal(guid) or 0)
-  end
-
-  ---@param unit UnitToken
-  ---@return number amount
-  local function UnitGetTotalHealAbsorbs(unit)
-    local guid = unit and UnitGUID(unit)
-    if not guid then
-      return 0
-    end
-    return math.max(0, Absorbs.UnitTotalHealAbsorbs(guid) or 0)
-  end
-
-  ---@param unit UnitToken
-  ---@param healer? UnitToken
-  ---@return number? amount
-  local function UnitGetIncomingHeals(unit, healer)
-    local guid = unit and UnitGUID(unit)
-    local healerGUID = healer and UnitGUID(healer)
-    if not guid or (healer and not healerGUID) then
-      return nil
-    end
-    local amount = HealComm:GetHealAmount(guid, HealComm.CASTED_HEALS, nil, healerGUID)
-    if not amount then
-      return nil
-    end
-    return math.max(0, amount * HealComm:GetHealModifier(guid))
-  end
-
-  local exports = {
-    UnitGetTotalAbsorbs = UnitGetTotalAbsorbs,
-    UnitGetTotalHealAbsorbs = UnitGetTotalHealAbsorbs,
-    UnitGetIncomingHeals = UnitGetIncomingHeals,
-  }
-  for name, value in pairs(exports) do
-    Private[name] = value
-    Private.AuraEnvOverrides[name] = value
-    if not _G[name] then
-      _G[name] = value
-    end
-  end
-
-  local function ScanHealthPrediction(event, ...)
-    if WeakAuras.IsPaused() then
-      return
-    end
-    if loaded_events[event] and next(loaded_events[event]) then
-      for unit in pairs(Private.baseUnitId) do
-        local guid = UnitGUID(unit)
-        if guid then
-          for i = 1, select("#", ...) do
-            if guid == select(i, ...) then
-              Private.ScanEvents(event, unit)
-              break
-            end
-          end
-        end
-      end
-    end
-    for unit, unitEvents in pairs(loaded_unit_events) do
-      if unitEvents[event] and next(unitEvents[event]) then
-        local guid = UnitGUID(unit)
-        if guid then
-          for i = 1, select("#", ...) do
-            if guid == select(i, ...) then
-              Private.ScanUnitEvents(event, unit)
-              break
-            end
-          end
-        end
-      end
-    end
-  end
-
-  local function AbsorbsUpdated(event, guid)
-    local previousClearedGUID = clearedAbsorbGUID
-    clearedAbsorbGUID = event == "UnitCleared" and guid or nil
-    ScanHealthPrediction("UNIT_ABSORB_AMOUNT_CHANGED", guid)
-    clearedAbsorbGUID = previousClearedGUID
-  end
-
-  local function HealsUpdated(_, _, _, healType, _, ...)
-    if bit.band(healType, HealComm.CASTED_HEALS) ~= 0 then
-      ScanHealthPrediction("UNIT_HEAL_PREDICTION", ...)
-    end
-  end
-
-  local function HealModifierChanged(_, guid)
-    ScanHealthPrediction("UNIT_HEAL_PREDICTION", guid)
-  end
-
-  local watchingAbsorbs, watchingHeals, watchingHealAbsorbs
-
-  unitEventProviders.UNIT_ABSORB_AMOUNT_CHANGED = function()
-    if not watchingAbsorbs then
-      watchingAbsorbs = true
-      Absorbs.RegisterUnitCallbacks(WeakAuras, AbsorbsUpdated)
-    end
-  end
-
-  unitEventProviders.UNIT_HEAL_PREDICTION = function()
-    if not watchingHeals then
-      watchingHeals = true
-      HealComm.RegisterCallback(WeakAuras, "HealComm_HealStarted", HealsUpdated)
-      HealComm.RegisterCallback(WeakAuras, "HealComm_HealUpdated", HealsUpdated)
-      HealComm.RegisterCallback(WeakAuras, "HealComm_HealStopped", HealsUpdated)
-      HealComm.RegisterCallback(WeakAuras, "HealComm_HealDelayed", HealsUpdated)
-      HealComm.RegisterCallback(WeakAuras, "HealComm_ModifierChanged", HealModifierChanged)
-      HealComm.RegisterCallback(WeakAuras, "HealComm_GUIDDisappeared", HealModifierChanged)
-    end
-  end
-
-  unitEventProviders.UNIT_HEAL_ABSORB_AMOUNT_CHANGED = function()
-    if not watchingHealAbsorbs then
-      watchingHealAbsorbs = true
-      Absorbs.Core.Frame:HookScript("OnEvent", function(_, event, _, subevent, _, _, _, destGUID, _, _, ...)
-        if event ~= "COMBAT_LOG_EVENT_UNFILTERED" then
-          return
-        end
-        if subevent == "SPELL_AURA_APPLIED" or subevent == "SPELL_AURA_REFRESH" or subevent == "SPELL_AURA_REMOVED" then
-          ScanHealthPrediction("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", destGUID)
-        elseif subevent == "SPELL_HEAL" or subevent == "SPELL_PERIODIC_HEAL" then
-          local absorbed = select(6, ...)
-          if absorbed and absorbed > 0 then
-            ScanHealthPrediction("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", destGUID)
-          end
-        end
-      end)
-    end
-  end
-end
-
--- Incoming Resurrection
-do
-  ---@param unit UnitToken
-  ---@return boolean? hasIncomingResurrection
-  function WeakAuras.UnitHasIncomingResurrection(unit)
-    local name = unit and UnitName(unit) or unit
-    return name and WeakAuras.LRC:IsUnitBeingRessed(name)
-  end
-
-  local function ResCommUpdate(event, _, arg2, arg3)
-    Private.StartProfileSystem("generictrigger rescomm")
-    local target = event == "ResComm_ResStart" and arg3 or arg2
-    if target then
-      for unit in pairs(Private.baseUnitId) do
-        if UnitExists(unit) and UnitName(unit) == target then
-          Private.ScanUnitEvents("INCOMING_RESURRECT_CHANGED", unit)
-          Private.ScanEvents("INCOMING_RESURRECT_CHANGED", unit)
-        end
-      end
-    end
-    Private.StopProfileSystem("generictrigger rescomm")
-  end
-
-  WeakAuras.LRC.RegisterCallback(WeakAuras, "ResComm_ResStart", ResCommUpdate)
-  WeakAuras.LRC.RegisterCallback(WeakAuras, "ResComm_ResEnd", ResCommUpdate)
-end
+WeakAuras.UnitHasIncomingResurrection = UnitHasIncomingResurrection
 
 -- Nameplates
 do
@@ -4468,32 +4288,6 @@ Private.LibSpecWrapper.Register(function(unit)
   end
   WeakAuras.ScanEvents(roleEvent, unit)
 end)
-
--- If DBM is available, map its pull/kill/wipe callbacks to Blizzard encounter
--- events (ENCOUNTER_START/END) and fire them for triggers and custom code.
-if WeakAuras.IsDBMRegistered() then
-  local map = {
-    DBM_Pull = { "ENCOUNTER_START" },
-    DBM_Kill = { "ENCOUNTER_END", 1 },
-    DBM_Wipe = { "ENCOUNTER_END", 0 }
-  }
-
-  function Private.DBMEncounterEvents(event, mod, ...)
-    local encounterID = (type(mod) == "table" and mod.encounterId) or 0
-    local encounterName = (type(mod) == "table" and mod.combatInfo and mod.combatInfo.name) or ""
-    local difficultyID, groupSize = DBM:GetCurrentDifficulty(), DBM:GetGroupSize()
-    local eventName, success = map[event][1], map[event][2]
-
-    Private.callbacks:Fire("DBMEncounterEvent", eventName)
-    Private.ScanForLoads(nil, eventName, encounterID, encounterName, difficultyID, groupSize, success)
-    WeakAuras.ScanEvents(event, mod, ...)
-    WeakAuras.ScanEvents(eventName, encounterID, encounterName, difficultyID, groupSize, success)
-  end
-
-  for event in pairs(map) do
-    DBM:RegisterCallback(event, Private.DBMEncounterEvents)
-  end
-end
 
 do
   local scheduled_scans = {};

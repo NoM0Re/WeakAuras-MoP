@@ -6,7 +6,7 @@ local OptionsPrivate = select(2, ...)
 
 local L = WeakAuras.L;
 
-local compatibilityNote = L["|cFFff0000Note:|r This option is kept for compatibility with auras from other WoW versions.\nIt has no effect in WotLK 3.3.5a."]
+local compatibilityNote = L["|cFFff0000Note:|r This option is unavailable in WoW 5.4.8. The setting is kept for compatibility with imported auras."]
 
 local function createOptions(parentData, data, index, subIndex)
   local options = {
@@ -98,6 +98,7 @@ local function createOptions(parentData, data, index, subIndex)
       type = "toggle",
       name = OptionsPrivate.SetOptionTextDisabled(L["Use SetTransform"]),
       desc = compatibilityNote,
+      hidden = function() return not data.api end,
       order = 14,
       width = WeakAuras.normalWidth,
     },
@@ -111,7 +112,6 @@ local function createOptions(parentData, data, index, subIndex)
       step = .001,
       bigStep = 0.05,
       order = 20,
-      hidden = function() return data.api end
     },
     model_x = {
       type = "range",
@@ -123,7 +123,6 @@ local function createOptions(parentData, data, index, subIndex)
       step = .001,
       bigStep = 0.05,
       order = 30,
-      hidden = function() return data.api end
     },
     model_y = {
       type = "range",
@@ -135,7 +134,6 @@ local function createOptions(parentData, data, index, subIndex)
       step = .001,
       bigStep = 0.05,
       order = 40,
-      hidden = function() return data.api end
     },
     rotation = {
       type = "range",
@@ -147,7 +145,6 @@ local function createOptions(parentData, data, index, subIndex)
       step = 1,
       bigStep = 3,
       order = 45,
-      hidden = function() return data.api end
     },
     -- New Settings
     model_st_tx = {

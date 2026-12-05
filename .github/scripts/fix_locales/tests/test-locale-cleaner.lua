@@ -119,7 +119,7 @@ end)
 
 test("rewrites matching upstream repository and Discord locale blocks", function()
   local upstream = "See WeakAuras/WeakAuras2 and discord.gg/weakauras"
-  local fork = "See NoM0Re/WeakAuras-WotLK and discord.gg/UXSc7nt"
+  local fork = "See NoM0Re/WeakAuras-MoP and discord.gg/UXSc7nt"
   local source = 'L["' .. upstream .. '"] = "' .. upstream .. '"\r\n'
   local cleaned, removed, err, replaced = cleaner.cleanLocaleContent(source, "enUS.lua", {
     [upstream] = true,
@@ -133,6 +133,81 @@ test("rewrites matching upstream repository and Discord locale blocks", function
   assertEqual(replaced[1].key, upstream)
   assertEqual(replaced[1].replacement, fork)
   assertEqual(cleaner.toUpstreamVariant(fork), upstream)
+end)
+
+test("updates a link in a retained value without changing the key or comment", function()
+  local legacy = "https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Protected-Frames"
+  local fork = "https://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"
+  local source = '  L["Help"] = "' .. legacy .. '" -- old URL: ' .. legacy .. '\r\n'
+  local cleaned, removed, err, replaced = cleaner.cleanLocaleContent(source, "deDE.lua", { Help = true })
+  assert(not err, err)
+  assertEqual(cleaned, '  L["Help"] = "' .. fork .. '" -- old URL: ' .. legacy .. '\r\n')
+  assertEqual(#removed, 0)
+  assertEqual(#replaced, 1)
+  assertEqual(replaced[1].key, "Help")
+end)
+
+test("keeps the existing MoP translation when an older alias is also present", function()
+  local legacy = "See NoM0Re/WeakAuras-WotLK"
+  local fork = "See NoM0Re/WeakAuras-MoP"
+  local source = 'L["' .. legacy .. '"] = "Old translation"\nL["' .. fork .. '"] = "Current translation"\n'
+  local cleaned, removed, err, replaced = cleaner.cleanLocaleContent(source, "deDE.lua", {
+    [fork] = true,
+  }, {
+    [legacy] = fork,
+  })
+  assert(not err, err)
+  assertEqual(cleaned, 'L["' .. fork .. '"] = "Current translation"\n')
+  assertEqual(#removed, 1)
+  assertEqual(removed[1].key, legacy)
+  assertEqual(#replaced, 0)
+end)
+
+test("migrates translated WotLK keys when the English baseline already uses MoP", function()
+  local legacy = "See NoM0Re/WeakAuras-WotLK and discord.gg/UXSc7nt"
+  local fork = "See NoM0Re/WeakAuras-MoP and discord.gg/UXSc7nt"
+  local files = {
+    ["WeakAuras/Main.lua"] = 'return L["' .. fork .. '"]\n',
+    ["WeakAuras/Locales/enUS.lua"] = 'L["' .. fork .. '"] = true\n',
+    ["WeakAuras/Locales/deDE.lua"] = 'L["' .. legacy .. '"] = "Siehe NoM0Re/WeakAuras-WotLK"\n',
+    ["WeakAuras/Locales/zLocales.lua"] = 'L["' .. legacy .. '"] = "Custom definition"\n',
+  }
+  local popen = io.popen
+  local open = io.open
+  rawset(io, "popen", function()
+    return {
+      lines = function()
+        local path
+        return function()
+          path = next(files, path)
+          return path
+        end
+      end,
+      close = function() return true end,
+    }
+  end)
+  rawset(io, "open", function(path, mode)
+    local relativePath = normalizePath(path):match("^fixture/(.+)$")
+    assert(files[relativePath], path)
+    return {
+      read = function() return files[relativePath] end,
+      write = function(_, content)
+        assertEqual(mode, "wb")
+        files[relativePath] = content
+        return true
+      end,
+      close = function() return true end,
+    }
+  end)
+  local ok, result, err = pcall(cleaner.run, { root = "fixture", output = function() end })
+  rawset(io, "popen", popen)
+  rawset(io, "open", open)
+  assert(ok, result)
+  assert(result, err)
+  assertEqual(result.missingCount, 0)
+  assertEqual(result.replacedCount, 1)
+  assertEqual(files["WeakAuras/Locales/deDE.lua"], 'L["' .. fork .. '"] = "Siehe NoM0Re/WeakAuras-MoP"\n')
+  assertEqual(files["WeakAuras/Locales/zLocales.lua"], 'L["' .. legacy .. '"] = "Custom definition"\n')
 end)
 
 test("parses a guarded zLocales fallback as one definition", function()

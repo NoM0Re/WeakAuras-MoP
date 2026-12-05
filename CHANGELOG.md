@@ -1,7 +1,11 @@
 # Changelog
 
 Write release notes under a heading that matches the tag version, for example `## 5.0.0`.
-Use <:WALurk:1341460510360604673> or when in June <:WALurkPride:1379014370197110916>
+The versioned entries below document the inherited WotLK port history.
+
+## Unreleased
+
+Backport WeakAuras 5.22.1 to the original Mists of Pandaria 5.4.8 client (build 18414, interface 50400).
 
 ## 5.22.1
 
@@ -650,7 +654,7 @@ Added `states:Update(key, newState)`
 Added `states:Remove(key)`
 Added `states:RemoveAll()`
 These helpers update existing states instead of replacing them, return true if a change was made, and simplify custom trigger state management
-More details: https://github.com/NoM0Re/WeakAuras-WotLK/wiki/Trigger-State-Updater-(TSU)#all-states-helper-methods
+More details: https://github.com/NoM0Re/WeakAuras-MoP/wiki/Trigger-State-Updater-(TSU)#all-states-helper-methods
 
 Notes:
 This does not replace the existing allstates structure

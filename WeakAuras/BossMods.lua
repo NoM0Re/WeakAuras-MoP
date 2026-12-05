@@ -32,6 +32,9 @@ end
 
 Private.ExecEnv.BossMods = {}
 
+local bigWigsVersion = BigWigsLoader and GetAddOnMetadata("BigWigs", "Version")
+local legacyBigWigs = bigWigsVersion and bigWigsVersion:match("^5%.")
+
 local dbmSupportStates = {
   LATEST = 0,
   COMPATIBLE = 1,
@@ -942,13 +945,20 @@ Private.ExecEnv.BossMods.BigWigs = {
 
   EventCallback = function(self, event, ...)
     if event == "BigWigs_Message" then
-      Private.ScanEvents("BigWigs_Message", ...)
+      local addon, spellId, text, importance, icon = ...
+      if legacyBigWigs then
+        -- BigWigs 5.x includes sound before icon.
+        icon = select(6, ...)
+        Private.ScanEvents("BigWigs_Message", addon, spellId, text, importance, icon)
+      else
+        Private.ScanEvents("BigWigs_Message", ...)
+      end
       if self.isGeneric then
-        local _, spellId, text, _, icon = ...
-        local count = text and text:match("%((%d+)%)") or text:match("（(%d+)）") or "0"
+        local count = text and (text:match("%((%d+)%)") or text:match("（(%d+)）")) or "0"
         Private.ScanEvents("BossMod_Announce", spellId, text, icon, count)
       end
     elseif event == "BigWigs_Timer"
+    or event == "BigWigs_StartBar"
     or event == "BigWigs_TargetTimer"
     or event == "BigWigs_CastTimer"
     or event == "BigWigs_StartBreak"
@@ -958,6 +968,12 @@ Private.ExecEnv.BossMods.BigWigs = {
       if event == "BigWigs_Timer" then
         addon, spellId, duration, _, text, count, icon, isCooldown, isBarEnabled = ...
         timerType = "timer"
+      elseif event == "BigWigs_StartBar" then
+        -- BigWigs 5.x emits only bars that it has enabled.
+        addon, spellId, text, duration, icon = ...
+        count = text and (text:match("%((%d+)%)") or text:match("（(%d+)）"))
+        timerType = "timer"
+        isBarEnabled = true
       elseif event == "BigWigs_TargetTimer" or event == "BigWigs_CastTimer" then
         addon, spellId, duration, _, text, count, icon, _, isBarEnabled = ...
         isCooldown = false
@@ -981,11 +997,16 @@ Private.ExecEnv.BossMods.BigWigs = {
         isBarEnabled = true
         timerType = "pull"
       end
+      if not text or type(duration) ~= "number" then return end
       local now = GetTime()
       local expirationTime = now + duration
 
-      self.bars[text] = self.bars[text] or {}
       local bar = self.bars[text]
+      if event == "BigWigs_StartBar" and bar and not bar.expired and bar.addon == addon and bar.expirationTime == expirationTime then
+        return
+      end
+      bar = bar or {}
+      self.bars[text] = bar
       bar.addon = addon
       bar.spellId = tostring(spellId)
       bar.name = text
@@ -996,10 +1017,10 @@ Private.ExecEnv.BossMods.BigWigs = {
       bar.isCooldown = isCooldown or false
       bar.expired = nil
       bar.timerType = timerType
-      local BWColorModule = BigWigs:GetPlugin("Colors")
-      bar.bwBarColor = BWColorModule:GetColorTable("barColor", addon, spellId)
-      bar.bwTextColor = BWColorModule:GetColorTable("barText", addon, spellId)
-      bar.bwBackgroundColor = BWColorModule:GetColorTable("barBackground", addon, spellId)
+      local BWColorModule = BigWigs and BigWigs:GetPlugin("Colors", true)
+      bar.bwBarColor = BWColorModule and BWColorModule:GetColorTable("barColor", addon, spellId)
+      bar.bwTextColor = BWColorModule and BWColorModule:GetColorTable("barText", addon, spellId)
+      bar.bwBackgroundColor = BWColorModule and BWColorModule:GetColorTable("barBackground", addon, spellId)
       bar.count = count or 0
       bar.isBarEnabled = isBarEnabled
       bar.cast = event == "BigWigs_CastTimer"
@@ -1116,6 +1137,7 @@ Private.ExecEnv.BossMods.BigWigs = {
 
   RegisterTimer = function(self)
     self:RegisterCallback("BigWigs_Timer")
+    self:RegisterCallback("BigWigs_StartBar")
     self:RegisterCallback("BigWigs_TargetTimer")
     self:RegisterCallback("BigWigs_StartBreak")
     self:RegisterCallback("BigWigs_CastTimer")

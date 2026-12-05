@@ -14,7 +14,7 @@
 ## Notes-zhCN: 一份全面的暴雪 API 文档，包括常量、函数和事件。
 ## X-Category: Documentation
 ## X-Part-Of: WeakAuras
-## X-Website: https://www.github.com/NoM0Re/WeakAuras-WotLK
+## X-Website: https://github.com/NoM0Re/WeakAuras-MoP
 ## DefaultState: Enabled
 ## LoadOnDemand: 1
 

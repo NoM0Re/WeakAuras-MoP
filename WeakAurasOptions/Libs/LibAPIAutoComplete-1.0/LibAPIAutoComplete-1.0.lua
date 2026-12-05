@@ -4,7 +4,7 @@
 -- Example: local texturePath = [[Interface\AddOns\YourAddon\Libs\LibAPIAutoComplete-1.0\assets\]]
 -- ===============================================================================
 
-local MAJOR, MINOR = "LibAPIAutoComplete-1.0", 7
+local MAJOR, MINOR = "LibAPIAutoComplete-1.0", 8
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -47,19 +47,50 @@ for k in pairs(skipWords) do
   end
 end
 
-local function LoadBlizzard_APIDocumentation()
-  local apiAddonName = "APIDocumentation" -- https://github.com/NoM0Re/WeakAuras-WotLK/tree/master/APIDocumentation
-  local _, loaded = IsAddOnLoaded(apiAddonName)
-  if not loaded then
-    LoadAddOn(apiAddonName)
+function lib:GetDocumentation()
+  local addon = "APIDocumentation"
+  -- The inherited WotLK data describes a different client.
+  if GetAddOnMetadata(addon, "X-Flavor") ~= "5.4.8" then
+    return
   end
-  if not APIDocumentation or not APIDocumentation.systems then
-    return false
+  if not IsAddOnLoaded(addon) and not LoadAddOn(addon) then
+    return
   end
-  if #APIDocumentation.systems == 0 then
-    APIDocumentation:OnLoad()
+  local documentation = APIDocumentation
+  if type(documentation) == "table" and type(documentation.systems) == "table" then
+    if #documentation.systems == 0 then
+      documentation:OnLoad()
+    end
+    return documentation
   end
-  return true
+end
+
+function lib:SearchClientFunctions(word, limit)
+  local search = word:lower()
+  local results = {}
+  for name, value in pairs(_G) do
+    if type(name) == "string" then
+      if type(value) == "function" and name:lower():find(search, 1, true) and issecurevariable(name) then
+        tinsert(results, { name = name })
+      elseif type(value) == "table" and name:match("^C_") and issecurevariable(name) then
+        for member, method in pairs(value) do
+          if type(member) == "string" and type(method) == "function" then
+            local fullName = name .. "." .. member
+            if fullName:lower():find(search, 1, true) and issecurevariable(value, member) then
+              tinsert(results, { name = fullName })
+            end
+          end
+        end
+      end
+    end
+  end
+  table.sort(results, function(a, b) return a.name < b.name end)
+  if limit then
+    for i = #results, limit + 1, -1 do
+      results[i] = nil
+    end
+  end
+  return results
 end
 
 local function CreateDataProvider()
@@ -831,16 +862,13 @@ function lib:Hide()
   end
 end
 
----Create APIDoc widget and ensure Blizzard_APIDocumentation is loaded
+---Create the API autocomplete widget
 local isInit = false
 local function Init()
   if isInit then
     return
   end
   isInit = true
-
-  -- load Blizzard_APIDocumentation
-  LoadBlizzard_APIDocumentation()
 
   local scrollBox, scrollBar = CreateLegacyScrollBox()
   scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT")
@@ -972,16 +1000,18 @@ function lib:enable(editbox, params)
       OnTextChanged(editbox, info.x, info.y, info.w, info.h)
     end
   end)
-  editbox.APIDoc_oldOnKeyDown = editbox:GetScript("OnKeyDown")
-  editbox:SetScript("OnKeyDown", function(...)
-    local _, key = ...
-    if lib.editbox == editbox and IsWidgetOpen() and HandleKey(key) then
-      return
-    end
-    if editbox.APIDoc_oldOnKeyDown then
-      editbox.APIDoc_oldOnKeyDown(...)
-    end
-  end)
+  if editbox:HasScript("OnKeyDown") then
+    editbox.APIDoc_oldOnKeyDown = editbox:GetScript("OnKeyDown")
+    editbox:SetScript("OnKeyDown", function(...)
+      local _, key = ...
+      if lib.editbox == editbox and IsWidgetOpen() and HandleKey(key) then
+        return
+      end
+      if editbox.APIDoc_oldOnKeyDown then
+        editbox.APIDoc_oldOnKeyDown(...)
+      end
+    end)
+  end
   if editbox.HasScript and editbox:HasScript("OnArrowPressed") then
     editbox.APIDoc_oldOnArrowPressed = editbox:GetScript("OnArrowPressed")
     editbox:SetScript("OnArrowPressed", function(...)
@@ -1017,8 +1047,10 @@ function lib:disable(editbox)
   editbox.APIDoc_oldOnCursorChanged = nil
   editbox:SetScript("OnTextChanged", editbox.APIDoc_oldOnTextChanged)
   editbox.APIDoc_oldOnTextChanged = nil
-  editbox:SetScript("OnKeyDown", editbox.APIDoc_oldOnKeyDown)
-  editbox.APIDoc_oldOnKeyDown = nil
+  if editbox:HasScript("OnKeyDown") then
+    editbox:SetScript("OnKeyDown", editbox.APIDoc_oldOnKeyDown)
+    editbox.APIDoc_oldOnKeyDown = nil
+  end
   if editbox.APIDoc_oldOnArrowPressed then
     editbox:SetScript("OnArrowPressed", editbox.APIDoc_oldOnArrowPressed)
     editbox.APIDoc_oldOnArrowPressed = nil
@@ -1048,15 +1080,19 @@ end
 ---@param config Params
 function lib:Search(word, config)
   self.data:Flush()
-  if not APIDocumentation or not APIDocumentation.systems then
-    return
-  end
-  local lines = {}
   if word and #word > 3 then
+    local documentation = self:GetDocumentation()
+    if not documentation then
+      if not config.disableFunctions then
+        self.data:InsertTable(self:SearchClientFunctions(word, maxMatches))
+      end
+      return
+    end
+    local lines = {}
     local lowerWord = word:lower();
     local nsName, rest = lowerWord:match("^([%w%_]+)(.*)")
     local funcName = rest and rest:match("^[%.:]([%w%_]+)")
-    for _, systemInfo in ipairs(APIDocumentation.systems) do
+    for _, systemInfo in ipairs(documentation.systems) do
       local systemName = systemInfo.Namespace or (systemInfo.Type == "ScriptObject" and systemInfo.Name)
       local systemMatch = (not config.disableSystems)
         and (nsName and #nsName >= 4)
@@ -1120,11 +1156,12 @@ end
 ---set in lib.data the list of systems
 function lib:ListSystems()
   self.data:Flush()
-  if not APIDocumentation or not APIDocumentation.systems then
+  local documentation = self:GetDocumentation()
+  if not documentation then
     return
   end
   local lines = {}
-  for i, systemInfo in ipairs(APIDocumentation.systems) do
+  for i, systemInfo in ipairs(documentation.systems) do
     if (systemInfo.Namespace or systemInfo.Type == "ScriptObject") and #systemInfo.Functions > 0 then
       self:addLine(lines, systemInfo)
     end

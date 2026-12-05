@@ -14,7 +14,7 @@ local pairs = pairs
 
 -- WoW APIs
 local _G = _G
-local PlaySound, CreateFrame, UIParent = PlaySound, CreateFrame, UIParent
+local PlaySoundKitID, CreateFrame, UIParent = PlaySoundKitID, CreateFrame, UIParent
 
 local L = WeakAuras.L
 
@@ -24,7 +24,7 @@ Scripts
 local function Button_OnClick(frame, ...)
   if ... == "RightButton" and frame.editable then
     AceGUI:ClearFocus()
-    PlaySound(852) -- SOUNDKIT.IG_MAINMENU_OPTION
+    PlaySoundKitID(852) -- SOUNDKIT.IG_MAINMENU_OPTION
     frame.title:Hide()
     frame.renameEditBox:Show()
     frame.renameEditBox:SetText(frame.title:GetText())
@@ -32,7 +32,7 @@ local function Button_OnClick(frame, ...)
     frame.renameEditBox:SetFocus()
   elseif ... == "LeftButton" then
     AceGUI:ClearFocus()
-    PlaySound(852) -- SOUNDKIT.IG_MAINMENU_OPTION
+    PlaySoundKitID(852) -- SOUNDKIT.IG_MAINMENU_OPTION
     frame.obj:Fire("OnClick", ...)
   end
 end

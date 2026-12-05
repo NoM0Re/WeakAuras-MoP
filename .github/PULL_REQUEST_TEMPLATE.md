@@ -6,13 +6,12 @@ Fixes #(issue)
 
 ## Scope
 
-This repository is maintained as a close WotLK 3.3.5a port of upstream WeakAuras2. Changes are easiest to review when they fix this WotLK port, improve 3.3.5a compatibility, or port existing upstream WeakAuras2 behavior.
-Maintainer policy: if a feature does not exist in upstream WeakAuras2, it is not accepted in this WotLK port. Please propose new feature ideas upstream first at [WeakAuras/WeakAuras2](https://github.com/WeakAuras/WeakAuras2).
-- [ ] This change fixes a bug in the WotLK port
-- [ ] This change is required for WotLK 3.3.5a compatibility
+This repository ports upstream WeakAuras2 to the original MoP 5.4.8 client, build 18414. Changes are easiest to review when they fix this MoP port, improve 5.4.8 compatibility, or port existing upstream WeakAuras2 behavior.
+Use the [MoP issue tracker](https://github.com/NoM0Re/WeakAuras-MoP/issues) for porting or compatibility requests. Propose new features to upstream WeakAuras2 first.
+
+- [ ] This change fixes a bug in the MoP port
+- [ ] This change is required for MoP 5.4.8 compatibility
 - [ ] This change ports existing upstream WeakAuras2 behavior
-- [ ] This change was discussed with the maintainer before implementation
-- [ ] This change is not a port-only custom feature
 
 ## Type of change
 
@@ -20,7 +19,7 @@ Please delete options that are not relevant.
 
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] Upstream behavior port (ports existing WeakAuras2 behavior)
-- [ ] WotLK compatibility fix
+- [ ] MoP compatibility fix
 - [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
 - [ ] This change requires a documentation update
 

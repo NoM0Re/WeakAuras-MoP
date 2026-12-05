@@ -1,21 +1,21 @@
-# Agent Guide: WeakAuras2 WotLK Port
+# Agent Guide: WeakAuras2 MoP Port
 
-This repository is a Wrath of the Lich King 3.3.5a port of WeakAuras2.
+This repository is a Mists of Pandaria 5.4.8 (build 18414) port of WeakAuras2.
 Treat upstream WeakAuras2 as the primary design and behavior reference, and this repository as a compatibility port.
 
 ---
 
 ## 1. Project Goal
 
-* **Project:** WeakAuras 2, ported/adapted for WoW WotLK 3.3.5a.
-* **Target game version:** Wrath of the Lich King, patch 3.3.5a.
-* **Interface version:** `30300`.
+* **Project:** WeakAuras 2, ported/adapted for WoW MoP 5.4.8.
+* **Target game version:** Original Mists of Pandaria, patch 5.4.8, build 18414.
+* **Interface version:** `50400`.
 * **Language/runtime:** Lua 5.1, World of Warcraft addon environment.
-* **Primary objective:** Keep this codebase as close as practical to upstream WeakAuras2 while making it run correctly on 3.3.5a.
+* **Primary objective:** Keep this codebase as close as practical to upstream WeakAuras2 while making it run correctly on 5.4.8.
 
 This is intended to be a near 1:1 port. Prefer small compatibility workarounds over original implementations.
 
-Maintainer policy: if a feature does not exist in upstream WeakAuras2, it does not belong in this repository. New feature ideas should go upstream first; only port them here after they exist upstream and can be supported on WotLK 3.3.5a.
+Maintainer policy: if a feature does not exist in upstream WeakAuras2, it does not belong in this repository. New feature ideas should go upstream first; only port them here after they exist upstream and can be supported on MoP 5.4.8.
 
 Do not add custom features, custom architecture, speculative rewrites, or port-only behavior unless the user explicitly confirms they want to diverge from upstream.
 
@@ -26,24 +26,24 @@ Do not add custom features, custom architecture, speculative rewrites, or port-o
 * Before changing behavior, check how upstream WeakAuras2 does it when possible.
 * When a modern WeakAuras2 file differs from this repository, first assume the upstream version is important context.
 * Keep file layout, function names, tables, option keys, and control flow close to upstream.
-* Make the smallest 3.3.5a compatibility change that solves the problem.
+* Make the smallest 5.4.8 compatibility change that solves the problem.
 * Prefer compatibility shims/wrappers over editing many call sites.
 * Avoid custom abstractions unless they directly replace an unavailable Retail API or runtime feature.
-* Do not modernize Lua syntax beyond what WoW 3.3.5a supports.
-* Do not assume Retail, Classic Era, Cataclysm Classic, or Dragonflight APIs exist.
-* If an upstream feature cannot be supported on 3.3.5a, preserve the surrounding structure and disable/degrade only the unsupported part.
+* Do not modernize Lua syntax beyond what WoW 5.4.8 supports.
+* Verify Retail and Classic APIs against build 18414 before using them. Upstream MoP Classic targets a different client.
+* If an upstream feature cannot be supported on 5.4.8, preserve the surrounding structure and disable/degrade only the unsupported part.
 
-The ideal patch looks like upstream WeakAuras2 with only the minimum necessary WotLK differences.
+The ideal patch looks like upstream WeakAuras2 with only the minimum necessary MoP differences.
 
 ---
 
-## 3. WotLK API Context
+## 3. MoP API Context
 
-The `APIDocumentation` folder is the local source of truth for the 3.3.5a API surface.
+Use the original 5.4.8 client and its extracted Blizzard FrameXML and addons as the primary API references. Consult the corresponding client DBCs for data. Earlier decompilations and the inherited WotLK APIDocumentation are secondary references.
 
-* Use `APIDocumentation/Documentation/*.lua` to verify exact functions, events, argument lists, and return values.
-* Use `APIDocumentation/Blizzard_APIDocumentation.lua` to understand how API docs are registered.
-* If the API docs and upstream WeakAuras2 disagree, adapt upstream behavior to the documented 3.3.5a API with the smallest compatibility layer possible.
+* Use the fixed upstream and historical MoP commits recorded in the [backport notes](docs/backport.md).
+* Compare upstream MoP Classic behavior and verify each relevant API and event against build 18414.
+* Use the smallest compatibility shim when the original client exposes a different API.
 
 Be especially careful with:
 
@@ -52,7 +52,7 @@ Be especially careful with:
 * Aura APIs such as `UnitAura`, `UnitBuff`, and `UnitDebuff`.
 * Inspect/talent APIs.
 * Item, spell, cooldown, and action bar APIs.
-* Events that exist in Retail but not in WotLK.
+* Event names and argument lists that differ between MoP releases.
 
 ---
 
@@ -88,13 +88,13 @@ Before moving code, adding dependencies, or introducing a new file:
 * `WeakAurasArchive`: archive support.
 * `WeakAurasModelPaths`: model path data.
 * `WeakAurasStopMotion`: stop motion textures and support.
-* `APIDocumentation`: local 3.3.5a API documentation addon.
+* `APIDocumentation`: inherited WotLK API reference. Verify documentation against build 18414 before using it.
 
 Important files:
 
 * `WeakAuras/WeakAuras.toc` and `WeakAurasOptions/WeakAurasOptions.toc`: load order and addon metadata.
 * `WeakAuras/Init.lua`, `WeakAuras/WeakAuras.lua`, `WeakAuras/DefaultOptions.lua`: initialization and core state.
-* `WeakAuras/Types_Wrath.lua`, `WeakAuras/Types.lua`: type and option data. Load order matters.
+* `WeakAuras/Types_Mists.lua`, `WeakAuras/Types.lua`: type and option data. Load order matters.
 * `WeakAuras/BuffTrigger2.lua`, `WeakAuras/GenericTrigger.lua`: trigger/event evaluation.
 * `WeakAurasOptions/TriggerOptions.lua`, `WeakAurasOptions/BuffTrigger2.lua`, `WeakAurasOptions/GenericTrigger.lua`: trigger configuration UI.
 
@@ -190,9 +190,9 @@ When possible:
 * Run `stylua` only for new Lua files, or on a narrow changed range/block where it will not reformat unrelated legacy code.
 * Use `git diff --check` to catch whitespace errors before finishing.
 * Check `.toc` load order after adding or moving files.
-* For API-sensitive changes, verify against `APIDocumentation`.
+* For API-sensitive changes, verify against build 18414 and its extracted UI files.
 
-Many issues can only be fully verified inside the WoW 3.3.5a client. If a change cannot be tested locally outside the game, state that clearly.
+Many issues can only be fully verified inside the WoW 5.4.8 client. If a change cannot be tested locally outside the game, state that clearly.
 
 ---
 
@@ -223,12 +223,12 @@ For upstream porting work, prefer changing the smallest compatibility boundary r
 
 ## 11. Wiki Sync
 
-When syncing the WotLK wiki from upstream WeakAuras2:
+When syncing the MoP wiki from upstream WeakAuras2:
 
-* Fetch the WotLK wiki first.
+* Fetch the MoP wiki first.
 * Copy upstream WeakAuras2 wiki content over it.
-* Preserve WotLK-specific pages such as `awesome_wotlk`, `Large-Address-Aware`, and `WeakAuras-Companion`.
-* Rewrite internal GitHub links to `NoM0Re/WeakAuras-WotLK`.
+* Preserve MoP-specific pages and check any client-specific guidance against 5.4.8.
+* Rewrite internal GitHub links to `NoM0Re/WeakAuras-MoP`.
 * Do not publish upstream team-internal pages unless the user explicitly wants them.
 * Run `git diff --check` in the wiki repository before finishing.
 
@@ -245,5 +245,3 @@ When working in this repository:
 * Explain any unavoidable divergence from upstream.
 * Do not make broad refactors as part of a bug fix.
 * Do not revert user changes unless explicitly asked.
-
-The maintainer usually wants upstream behavior ported to 3.3.5a, not new behavior invented for this fork.

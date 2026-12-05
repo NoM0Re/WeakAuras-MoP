@@ -146,11 +146,7 @@ WeakAuras.HideOverlayGlow = LCG.ButtonGlow_Stop
 local LGF = LibStub("LibGetFrame-1.0")
 WeakAuras.GetUnitFrame = LGF.GetUnitFrame
 WeakAuras.GetUnitNameplate = function(unit, ...)
-  if WeakAuras.IsAwesomeEnabled() and Private.multiUnitUnits.nameplate[unit] then
-    return LGF.GetUnitNameplate(unit) or Private.GetUnitNameplate(unit, ...)
-  else
-    return Private.GetUnitNameplate(unit, ...)
-  end
+  return Private.GetUnitNameplate(unit, ...)
 end
 -- ! deprecated
 WeakAuras.GetNamePlateForUnit = WeakAuras.GetUnitNameplate

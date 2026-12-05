@@ -13,8 +13,8 @@ local IsAddOnLoaded, LoadAddOn
   = IsAddOnLoaded, LoadAddOn
 local UnitName, GetRealmName, GetGuildInfo, UnitRace, UnitFactionGroup, UnitClass
   = UnitName, GetRealmName, GetGuildInfo, UnitRace, UnitFactionGroup, UnitClass
-local UnitIsPartyLeader, UnitIsRaidOfficer, GetRaidRosterInfo, UnitInRaid, UnitInParty
-  = UnitIsPartyLeader, UnitIsRaidOfficer, GetRaidRosterInfo, UnitInRaid, UnitInParty
+local UnitIsGroupLeader, UnitIsGroupAssistant, GetRaidRosterInfo, UnitInRaid, UnitInParty
+  = UnitIsGroupLeader, UnitIsGroupAssistant, GetRaidRosterInfo, UnitInRaid, UnitInParty
 local InCombatLockdown, UnitAffectingCombat, GetInstanceInfo, IsInInstance
   = InCombatLockdown, UnitAffectingCombat, GetInstanceInfo, IsInInstance
 local GetCurrentMapAreaID, GetRealZoneText, GetSubZoneText, SetMapToCurrentZone
@@ -40,18 +40,6 @@ local prettyPrint = WeakAuras.prettyPrint
 
 WeakAurasTimers = setmetatable({}, {__tostring=function() return "WeakAuras" end})
 LibStub("AceTimer-3.0"):Embed(WeakAurasTimers)
-
-WeakAuras.LGT = LibStub("LibGroupTalents-1.0", true) or {
-  RegisterCallback = function(_, _, _) end,
-  GetUnitTalentSpec = function(_) end,
-  GetUnitRole = function(_) end,
-  UnitHasTalent = function(_, _) end,
-  UnitHasGlyph = function(_, _) end,
-}
-WeakAuras.LRC = LibStub("LibResComm-1.0", true) or {
-  RegisterCallback = function(_, _, _) end,
-  IsUnitBeingRessed = function(_) end,
-}
 
 Private.maxTimerDuration = 604800; -- A week, in seconds
 
@@ -79,10 +67,6 @@ function Private.callbacks:Fire(event, ...)
   end
 end
 
-Private.callbacks:RegisterCallback("DBMEncounterEvent", function(_, event)
-  Private.ProfileEncounterEvent(event)
-end)
-
 local LDB = LibStub("LibDataBroker-1.1")
 local LDBIcon = LibStub("LibDBIcon-1.0")
 local LCG = LibStub("LibCustomGlow-1.0")
@@ -98,7 +82,7 @@ else
   WeakAuras.GetName = function(name) return name end
   WeakAuras.UnitName = UnitName
   WeakAuras.GetUnitName = GetUnitName
-  WeakAuras.UnitFullName = UnitName
+  WeakAuras.UnitFullName = UnitFullName
 end
 
 local timer = WeakAurasTimers
@@ -725,6 +709,8 @@ local function singleTest(arg, trigger, use, name, value, operator, use_exact, c
           trigger[name].multi[trigger[name].single] = true;
           trigger[name].single = nil
         end
+        use = false
+        value = trigger[name]
       end
     end
     if(use == false) then -- multi selection
@@ -844,8 +830,20 @@ local function ConstructFunction(prototype, trigger, skipOptional)
   end
   for index, arg in pairs(prototype.args) do
     local enable = EvalBooleanArg(arg.enable, trigger, true)
-    local init = arg.init
     local name = arg.name;
+    if trigger.legacyTalentLoad and arg.orConjunctionGroup == "talent" then
+      local option = trigger[name .. "_extraOption"]
+      local single = trigger["use_" .. name]
+      arg = CopyTable(arg)
+      arg.extraOption = true
+      arg.test = single and "WeakAuras.CheckTalentByIndex(%d)" or "WeakAuras.CheckTalentByIndex(%d, 0)"
+      arg.inverse = option == 2 or option == 3
+      arg.multiAll = false
+      arg.multiNoSingle = false
+      arg.orConjunctionGroup = nil
+      enable = true
+    end
+    local init = arg.init
     if(arg.init == "arg") then
       tinsert(input, name);
     end
@@ -1525,46 +1523,52 @@ function Private.ExecEnv.GroupType()
   return "solo";
 end
 
+-- Original 5.4.8 difficulty IDs from Difficulty.dbc. Difficulty 14 is Flex Raid.
+local difficultyInfo = {
+  [1] = { size = "party", difficulty = "normal", name = L["Dungeon (Normal)"] },
+  [2] = { size = "party", difficulty = "heroic", name = L["Dungeon (Heroic)"] },
+  [3] = { size = "ten", difficulty = "normal", name = L["10 Player Raid (Normal)"] },
+  [4] = { size = "twentyfive", difficulty = "normal", name = L["25 Player Raid (Normal)"] },
+  [5] = { size = "ten", difficulty = "heroic", name = L["10 Player Raid (Heroic)"] },
+  [6] = { size = "twentyfive", difficulty = "heroic", name = L["25 Player Raid (Heroic)"] },
+  [7] = { size = "twentyfive", difficulty = "lfr", name = L["Looking for Raid"] },
+  [8] = { size = "party", difficulty = "challenge", name = L["Challenge Mode"] },
+  [9] = { size = "fortyman", difficulty = "normal", name = L["40 Player Raid"] },
+  [11] = { size = "scenario", difficulty = "heroic", name = L["Scenario (Heroic)"] },
+  [12] = { size = "scenario", difficulty = "normal", name = L["Scenario (Normal)"] },
+  [14] = { size = "flexible", difficulty = "normal", name = L["Flex Raid"] },
+}
+
+Private.instance_difficulty_types = {}
+for id, info in pairs(difficultyInfo) do
+  Private.instance_difficulty_types[id] = info.name
+end
+
 local function GetInstanceTypeAndSize()
-  local size, difficulty
-  local inInstance, Type = IsInInstance()
-  local _, instanceType, difficultyIndex, _, maxPlayers, playerDifficulty, isDynamicInstance = GetInstanceInfo()
-  if inInstance or instanceType ~= "none" then
-    local zoneMapID = GetCurrentMapAreaID()
-    size = Type
-    -- WORKAROUND Tol'Viron arena returning a difficulty index of 1
-    if Type == "arena" or Type == "pvp" then
-      difficultyIndex = 0
-    end
-    if Type == "raid" then
-      if maxPlayers == 10 then
-        size = "ten"
-      elseif maxPlayers == 20 then
-        size = "twenty"
-      elseif maxPlayers == 25 then
-        size = "twentyfive"
-      elseif maxPlayers == 40 then
-        size = "fortyman"
-      end
-    end
-    if isDynamicInstance then
-      if playerDifficulty == 0 then
-        difficulty = "normal"
-      elseif playerDifficulty == 1 then
-        difficulty = "heroic"
-      end
-    elseif instanceType == "party" and difficultyIndex == 2 then
-      difficulty = "heroic"
-    else
-      if difficultyIndex == 1 or difficultyIndex == 2 then
-        difficulty = "normal"
-      elseif difficultyIndex == 3 or difficultyIndex == 4 then
-        difficulty = "heroic"
-      end
-    end
-    return size, difficulty, instanceType, zoneMapID
+  local inInstance, instanceType = IsInInstance()
+  if not inInstance then
+    return "none", "none", nil, nil, 0
   end
-  return "none", "none", nil, nil
+
+  local _, _, difficultyIndex, _, _, _, _, instanceId = GetInstanceInfo()
+  local size, difficulty = instanceType, "none"
+  if instanceType == "arena" then
+    difficultyIndex = 0
+    if select(2, IsActiveBattlefieldArena()) then
+      size = "ratedarena"
+    end
+  elseif instanceType == "pvp" then
+    difficultyIndex = 0
+    if IsRatedBattleground() then
+      size = "ratedpvp"
+    end
+  else
+    local info = difficultyInfo[difficultyIndex]
+    if info then
+      size, difficulty = info.size, info.difficulty
+    end
+  end
+  return size, difficulty, instanceType, instanceId, difficultyIndex
 end
 
 ---@return string instanceType
@@ -1575,6 +1579,10 @@ end
 ---@return string difficulty
 function WeakAuras.InstanceDifficulty()
   return select(2, GetInstanceTypeAndSize())
+end
+
+function WeakAuras.InstanceTypeRaw()
+  return select(5, GetInstanceTypeAndSize())
 end
 
 local toLoad = {}
@@ -1616,7 +1624,7 @@ local function scanForLoadsImpl(toCheck, event, arg1, ...)
   local raidRole = false;
   local raidID = UnitInRaid("player")
   if raidID then
-    raidRole = select(10, GetRaidRosterInfo(raidID + 1))
+    raidRole = select(10, GetRaidRosterInfo(raidID)) or "NONE"
   end
   local _, class = UnitClass("player");
 
@@ -1624,20 +1632,22 @@ local function scanForLoadsImpl(toCheck, event, arg1, ...)
   local inEncounter = encounter_id ~= 0;
   local alive = not UnitIsDeadOrGhost('player')
   local pvp = UnitIsPVPFreeForAll("player") or UnitIsPVP("player")
+  local inPetBattle = C_PetBattles.IsInBattle()
   local vehicle = UnitInVehicle("player") or UnitOnTaxi("player") or false
   local vehicleUi = UnitHasVehicleUI("player") or false
   local mounted = IsMounted() or false
 
   local raidMemberType = 0
 
-  if UnitIsPartyLeader("player") then
-    raidMemberType = raidMemberType + 1
+  if UnitIsGroupLeader("player") then
+    raidMemberType = 1
+  end
 
-  elseif UnitIsRaidOfficer("player") then
+  if UnitIsGroupAssistant("player") then
     raidMemberType = raidMemberType + 2
   end
 
-  local size, difficulty = GetInstanceTypeAndSize()
+  local size, difficulty, _, instanceId, difficultyIndex = GetInstanceTypeAndSize()
 
   if (WeakAuras.CurrentEncounter) then
     if (zoneId ~= WeakAuras.CurrentEncounter.zone_id and not inCombat) then
@@ -1660,8 +1670,8 @@ local function scanForLoadsImpl(toCheck, event, arg1, ...)
     if (data and not data.controlledChildren) then
       local loadFunc = loadFuncs[id];
       local loadOpt = loadFuncsForOptions[id];
-      shouldBeLoaded = loadFunc and loadFunc("ScanForLoads_Auras", inCombat, alive, inEncounter, pvp, vehicle, vehicleUi, mounted, class, specId, player, realm, guild, race, faction, playerLevel, role, position, raidRole, group, groupSize, raidMemberType, zone, zoneId, subzone, encounter_id, size, difficulty);
-      couldBeLoaded =  loadOpt and loadOpt("ScanForLoads_Auras",   inCombat, alive, inEncounter, pvp, vehicle, vehicleUi, mounted, class, specId, player, realm, guild, race, faction, playerLevel, role, position, raidRole, group, groupSize, raidMemberType, zone, zoneId, subzone, encounter_id, size, difficulty);
+      shouldBeLoaded = loadFunc and loadFunc("ScanForLoads_Auras", inCombat, alive, inEncounter, pvp, inPetBattle, vehicle, vehicleUi, mounted, class, specId, player, realm, guild, race, faction, playerLevel, role, position, raidRole, group, groupSize, raidMemberType, zone, zoneId, instanceId, subzone, encounter_id, size, difficulty, difficultyIndex);
+      couldBeLoaded =  loadOpt and loadOpt("ScanForLoads_Auras",   inCombat, alive, inEncounter, pvp, inPetBattle, vehicle, vehicleUi, mounted, class, specId, player, realm, guild, race, faction, playerLevel, role, position, raidRole, group, groupSize, raidMemberType, zone, zoneId, instanceId, subzone, encounter_id, size, difficulty, difficultyIndex);
 
       if(shouldBeLoaded and not loaded[id]) then
         changed = changed + 1;
@@ -1744,8 +1754,12 @@ loadFrame:RegisterEvent("SPELL_UPDATE_USABLE");
 loadFrame:RegisterEvent("PLAYER_DIFFICULTY_CHANGED");
 loadFrame:RegisterEvent("VEHICLE_UPDATE");
 
-loadFrame:RegisterEvent("PARTY_MEMBERS_CHANGED");
-loadFrame:RegisterEvent("RAID_ROSTER_UPDATE");
+loadFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
+loadFrame:RegisterEvent("ENCOUNTER_START")
+loadFrame:RegisterEvent("ENCOUNTER_END")
+loadFrame:RegisterEvent("PET_BATTLE_OPENING_START")
+loadFrame:RegisterEvent("PET_BATTLE_CLOSE")
+loadFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 loadFrame:RegisterEvent("PLAYER_LEVEL_UP");
 loadFrame:RegisterEvent("PLAYER_REGEN_DISABLED");
 loadFrame:RegisterEvent("PLAYER_REGEN_ENABLED");
@@ -2866,36 +2880,16 @@ local oldDataStub2 = {
 }
 
 --- @type fun(data: auraData)
-function Private.WarnEncounterEvent(data)
-  if data.load and (data.load.use_encounter ~= nil or data.load.use_encounterid) then
-    Private.AuraWarnings.UpdateWarning(data.uid, "dbm_required_for_load_encounter", "error",
-            L["|cFFFF0000Encounter load options requires Deadly Boss Mods (DBM) to be installed and up to date.|r"])
-  else
-    Private.AuraWarnings.UpdateWarning(data.uid, "dbm_required_for_load_encounter")
-  end
-end
-
---- @type fun(data: auraData)
 function Private.UpdateSoundIcon(data)
-  local function testConditions()
-    local sound, tts
-    if data.conditions then
-      for _, condition in ipairs(data.conditions) do
-        for changeIndex, change in ipairs(condition.changes) do
-          if change.property == "sound" then
-            sound = true
-          end
-          if change.property == "chat" and change.value and change.value.message_type == "TTS" then
-            tts = true
+  local function hasSoundCondition()
+    for _, condition in ipairs(data.conditions or {}) do
+      for _, change in ipairs(condition.changes) do
+        if change.property == "sound" then
+          return true
         end
-          if sound and tts then break end
       end
     end
-    end
-    return sound, tts
   end
-
-  local soundCondition, ttsCondition = testConditions()
 
   -- sound
   if data.actions.start.do_sound or data.actions.finish.do_sound then
@@ -2904,31 +2898,15 @@ function Private.UpdateSoundIcon(data)
     Private.AuraWarnings.UpdateWarning(data.uid, "sound_action")
   end
 
-  if soundCondition then
+  if hasSoundCondition() then
     Private.AuraWarnings.UpdateWarning(data.uid, "sound_condition", "sound", L["This aura plays a sound via a condition."])
   else
     Private.AuraWarnings.UpdateWarning(data.uid, "sound_condition")
   end
 
-  -- tts
-  if WeakAuras.IsAwesomeEnabled() ~= 2 then
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_action")
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_condition")
-    return
-  end
-  if (data.actions.start.do_message and data.actions.start.message_type == "TTS")
-  or (data.actions.finish.do_message and data.actions.finish.message_type == "TTS")
-  then
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_action", "tts", L["This aura plays a Text To Speech via an action."])
-  else
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_action")
-  end
-
-  if ttsCondition then
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_condition", "tts", L["This aura plays a Text To Speech via a condition."])
-  else
-    Private.AuraWarnings.UpdateWarning(data.uid, "tts_condition")
-  end
+  -- Keep imported speech actions in the aura and clear their playback warnings.
+  Private.AuraWarnings.UpdateWarning(data.uid, "tts_action")
+  Private.AuraWarnings.UpdateWarning(data.uid, "tts_condition")
 end
 
 function Private.ClearSounds(uid, severity)
@@ -3176,9 +3154,6 @@ function pAdd(data, simpleChange)
     end
 
     Private.UpdateSoundIcon(data)
-    if not WeakAuras.IsDBMRegistered() then
-      Private.WarnEncounterEvent(data)
-    end
     Private.callbacks:Fire("Add", data.uid, data.id, data, simpleChange)
   end
 end
@@ -3420,7 +3395,7 @@ function Private.ReleaseClone(id, cloneId, regionType)
   local region = clones[id][cloneId];
   clones[id][cloneId] = nil;
   if region:IsProtected() then
-    WeakAuras.prettyPrint(L["Error '%s' created a secure clone. We advise deleting the aura. For more information:\nhttps://github.com/NoM0Re/WeakAuras-WotLK/wiki/Protected-Frames"]:format(id))
+    WeakAuras.prettyPrint(L["Error '%s' created a secure clone. We advise deleting the aura. For more information:\nhttps://github.com/NoM0Re/WeakAuras-MoP/wiki/Protected-Frames"]:format(id))
   else
     clonePool[regionType][#clonePool[regionType] + 1] = region;
   end
@@ -3434,21 +3409,7 @@ function Private.HandleChatAction(message_type, message, message_dest, message_d
   if(message_type == "PRINT") then
     DEFAULT_CHAT_FRAME:AddMessage(message, r or 1, g or 1, b or 1);
   elseif message_type == "TTS" then
-    if WeakAuras.IsAwesomeEnabled() == 2 then
-      if not Private.SquelchingActions(region.uid) then
-        pcall(function()
-        local voice = C_TTSSettings and C_TTSSettings.GetSpeechVoiceID()
-        if not voice then return end
-          C_VoiceChat.SpeakText(
-            voice,
-            message,
-            1,
-            C_TTSSettings and C_TTSSettings.GetSpeechRate() or 0,
-            C_TTSSettings and C_TTSSettings.GetSpeechVolume() or 100
-          );
-        end)
-      end
-    end
+    return
   elseif message_type == "ERROR" then
     UIErrorsFrame:AddMessage(message, r or 1, g or 1, b or 1)
   elseif(message_type == "COMBAT") then
@@ -3632,10 +3593,7 @@ end
 function Private.HandleGlowAction(actions, region)
   if actions.glow_action
   and (
-    (
-      (actions.glow_frame_type == "UNITFRAME" or actions.glow_frame_type == "NAMEPLATE")
-      and region.state.unit
-    )
+    (actions.glow_frame_type == "UNITFRAME" and region.state.unit)
     or (actions.glow_frame_type == "FRAMESELECTOR" and actions.glow_frame)
     or (actions.glow_frame_type == "PARENTFRAME" and region:GetParent())
   )
@@ -3657,9 +3615,6 @@ function Private.HandleGlowAction(actions, region)
       end
     elseif actions.glow_frame_type == "UNITFRAME" and region.state.unit then
       glow_frame = WeakAuras.GetUnitFrame(region.state.unit)
-      should_glow_frame = true
-    elseif actions.glow_frame_type == "NAMEPLATE" and WeakAuras.IsAwesomeEnabled() and region.state.unit then
-      glow_frame = WeakAuras.GetUnitNameplate(region.state.unit)
       should_glow_frame = true
     elseif actions.glow_frame_type == "PARENTFRAME" then
       glow_frame = region:GetParent()
@@ -5846,16 +5801,15 @@ local function GetAnchorFrame(data, region, parent)
   if (anchorFrameType == "NAMEPLATE") then
     local unit = region.state and region.state.unit
     if unit then
-      local frame = unit and WeakAuras.GetUnitNameplate(unit)
+      local frame = WeakAuras.GetUnitNameplate(unit)
       if frame then return frame end
     end
     if WeakAuras.IsOptionsOpen() then
       Private.ensurePRDFrame()
       personalRessourceDisplayFrame:anchorFrame(id, anchorFrameType)
       return personalRessourceDisplayFrame
-    elseif not WeakAuras.IsAwesomeEnabled() then
-      return WeakAuras.HiddenFrames
     end
+    return WeakAuras.HiddenFrames
   end
 
   if (anchorFrameType == "UNITFRAME") then
@@ -5931,8 +5885,7 @@ function Private.AnchorFrame(data, region, parent, force)
     if not anchorParent then return end
     if (data.anchorFrameParent or data.anchorFrameParent == nil
         or data.anchorFrameType == "SCREEN" or data.anchorFrameType == "UIPARENT" or data.anchorFrameType == "MOUSE"
-        or (data.anchorFrameType == "NAMEPLATE"
-            and not WeakAuras.IsAwesomeEnabled())) then
+        or data.anchorFrameType == "NAMEPLATE") then
       local ok, err = pcall(region.SetParent, region, anchorParent);
       if not ok then
         Private.GetErrorHandlerId(data.id, L["Anchoring"])(err)
@@ -5976,19 +5929,52 @@ function Private.FindUnusedId(prefix)
   return id
 end
 
-function WeakAuras.SetModel(frame, unused, model_fileId, isUnit, isDisplayInfo)
+local modelPathsByID
+local function IndexModelPaths(nodes, prefix)
+  for _, node in ipairs(nodes) do
+    local path = prefix .. node.value
+    if node.children then
+      IndexModelPaths(node.children, path .. "\\")
+    else
+      modelPathsByID[tonumber(node.fileId)] = path
+    end
+  end
+end
+
+function Private.GetModelPathByID(fileId)
+  if not modelPathsByID then
+    if not WeakAuras.ModelPaths then
+      LoadAddOn("WeakAurasModelPaths")
+    end
+    if not WeakAuras.ModelPaths then
+      return
+    end
+    modelPathsByID = {}
+    IndexModelPaths(WeakAuras.ModelPaths, "")
+    -- MoP Classic gives the same Mogu Lightning Drill model a different ID.
+    modelPathsByID[841942] = modelPathsByID[796279]
+  end
+  return modelPathsByID[fileId]
+end
+
+function WeakAuras.SetModel(frame, model_path, model_fileId, isUnit, isDisplayInfo)
+  local model = model_path or model_fileId
   local x, y, z = frame:GetPosition()
   frame:SetPosition(0, 0, 0)
+  local loaded
   if isDisplayInfo then
-    if frame.SetDisplayInfo then
-      pcall(frame.SetDisplayInfo, frame, tonumber(model_fileId))
-    else
-      frame:ClearModel()
-    end
+    loaded = pcall(frame.SetDisplayInfo, frame, tonumber(model))
   elseif isUnit then
-    pcall(frame.SetUnit, frame, model_fileId)
+    loaded = pcall(frame.SetUnit, frame, model)
   else
-    pcall(frame.SetModel, frame, model_fileId)
+    local fileId = tonumber(model)
+    if fileId then
+      model = Private.GetModelPathByID(fileId)
+    end
+    loaded = model and pcall(frame.SetModel, frame, model)
+  end
+  if not loaded then
+    frame:ClearModel()
   end
   frame:SetPosition(x, y, z)
 end
@@ -6243,15 +6229,15 @@ function Private.ExecEnv.ParseZoneCheck(input)
     Check = function(self)
       return false
     end,
-    CheckBoth = function(self, zoneId)
-      return self:CheckPositive(zoneId)
-             and self:CheckNegative(zoneId)
+    CheckBoth = function(self, zoneId, instanceId)
+      return self:CheckPositive(zoneId, instanceId)
+             and self:CheckNegative(zoneId, instanceId)
     end,
-    CheckPositive = function(self, zoneId)
-      return self.zoneIds[zoneId]
+    CheckPositive = function(self, zoneId, instanceId)
+      return self.zoneIds[zoneId] or self.instanceIds[instanceId]
     end,
-    CheckNegative = function(self, zoneId)
-      return not self.negZoneIds[zoneId]
+    CheckNegative = function(self, zoneId, instanceId)
+      return not (self.negZoneIds[zoneId] or self.negInstanceIds[instanceId])
     end,
     AddId = function(self, input, start, last)
       local id = tonumber(strtrim(input:sub(start, last)))
@@ -6261,6 +6247,11 @@ function Private.ExecEnv.ParseZoneCheck(input)
         elseif prevChar == 'c' or prevChar == 'C' then
         elseif prevChar == 'a' or prevChar == 'A' then
         elseif prevChar == 'i' or prevChar == 'I' then
+          if input:sub(start - 2, start - 2) == "-" then
+            self.negInstanceIds[id] = true
+          else
+            self.instanceIds[id] = true
+          end
         else
           if prevChar == "-" then
             self.negZoneIds[id] = true
@@ -6272,6 +6263,8 @@ function Private.ExecEnv.ParseZoneCheck(input)
     end,
     zoneIds = {},
     negZoneIds = {},
+    instanceIds = {},
+    negInstanceIds = {},
   }
 
   local start = input:find('%d', 1)
@@ -6286,8 +6279,8 @@ function Private.ExecEnv.ParseZoneCheck(input)
     last = #input
     matcher:AddId(input, start, last)
   end
-  local hasPositive = next(matcher.zoneIds)
-  local hasNegative = next(matcher.negZoneIds)
+  local hasPositive = next(matcher.zoneIds) or next(matcher.instanceIds)
+  local hasNegative = next(matcher.negZoneIds) or next(matcher.negInstanceIds)
   if hasPositive and hasNegative then
     matcher.Check = matcher.CheckBoth
   elseif hasPositive then
