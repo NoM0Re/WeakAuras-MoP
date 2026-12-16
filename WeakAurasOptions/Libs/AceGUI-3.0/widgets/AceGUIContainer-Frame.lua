@@ -79,7 +79,7 @@ local methods = {
 	["OnAcquire"] = function(self)
 		self.frame:SetParent(UIParent)
 		self.frame:SetFrameStrata("FULLSCREEN_DIALOG")
-		self.frame:SetFrameLevel(100) -- Lots of room to draw under it
+		-- self.frame:SetFrameLevel(100) -- Lots of room to draw under it (MoP 5.4.8: ElvUI doesn't like that)
 		self:SetTitle()
 		self:SetStatusText()
 		self:ApplyStatus()
@@ -183,7 +183,7 @@ local function Constructor()
 	frame:SetMovable(true)
 	frame:SetResizable(true)
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
-	frame:SetFrameLevel(100) -- Lots of room to draw under it
+	-- frame:SetFrameLevel(100) -- Lots of room to draw under it (MoP 5.4.8: ElvUI doesn't like that)
 	frame:SetBackdrop(FrameBackdrop)
 	frame:SetBackdropColor(0, 0, 0, 1)
 	if frame.SetResizeBounds then -- WoW 10.0
