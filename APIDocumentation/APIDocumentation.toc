@@ -1,0 +1,201 @@
+## Interface: 50400
+## Title: APIDocumentation
+## Author: Blizzard Entertainment
+## Version: 5.4.8.18414
+## IconTexture: Interface\Icons\INV_Misc_Book_09.blp
+## X-Flavor: 5.4.8
+## Notes: Functions, events, widgets and console variables for World of Warcraft 5.4.8 (build 18414).
+## Notes-deDE: Funktionen, Ereignisse, Widgets und Konsolenvariablen für World of Warcraft 5.4.8 (Build 18414).
+## Notes-frFR: Fonctions, événements, widgets et variables de console de World of Warcraft 5.4.8 (build 18414).
+## Notes-esES: Funciones, eventos, widgets y variables de consola de World of Warcraft 5.4.8 (compilación 18414).
+## Notes-esMX: Funciones, eventos, widgets y variables de consola de World of Warcraft 5.4.8 (compilación 18414).
+## Notes-ruRU: Функции, события, виджеты и консольные переменные World of Warcraft 5.4.8 (сборка 18414).
+## Notes-zhTW: World of Warcraft 5.4.8（版本 18414）的函式、事件、介面元件與主控台變數。
+## Notes-zhCN: World of Warcraft 5.4.8（版本 18414）的函数、事件、界面控件和控制台变量。
+## X-Category: Documentation
+## X-Part-Of: WeakAuras
+## X-Website: https://github.com/NoM0Re/WeakAuras-MoP
+## DefaultState: Enabled
+## LoadOnDemand: 1
+
+## AddOn files
+BaseAPIMixin.lua
+FieldsAPIMixin.lua
+FunctionsAPIMixin.lua
+CVarsAPIMixin.lua
+SystemsAPIMixin.lua
+ScriptObjectsAPIMixin.lua
+TablesAPIMixin.lua
+EventsAPIMixin.lua
+Blizzard_APIDocumentation.lua
+
+## Documentation files
+Documentation\AccountMessagesDocumentation.lua
+Documentation\AchievementDocumentation.lua
+Documentation\ActionbarDocumentation.lua
+Documentation\ActionDocumentation.lua
+Documentation\AddonRelatedDocumentation.lua
+Documentation\ArchaeologyDocumentation.lua
+Documentation\ArenaDocumentation.lua
+Documentation\AuctionDocumentation.lua
+Documentation\BankDocumentation.lua
+Documentation\BarbershopDocumentation.lua
+Documentation\BattlefieldDocumentation.lua
+Documentation\BattleNetDocumentation.lua
+Documentation\BlizzardInternalDocumentation.lua
+Documentation\BuffDocumentation.lua
+Documentation\C_AuthChallengeDocumentation.lua
+Documentation\C_BlackMarketDocumentation.lua
+Documentation\C_LootHistoryDocumentation.lua
+Documentation\C_LossOfControlDocumentation.lua
+Documentation\C_MapBarDocumentation.lua
+Documentation\C_NewItemsDocumentation.lua
+Documentation\C_PetBattlesDocumentation.lua
+Documentation\C_PetJournalDocumentation.lua
+Documentation\C_ProductChoiceDocumentation.lua
+Documentation\C_PurchaseAPIDocumentation.lua
+Documentation\C_RecruitAFriendDocumentation.lua
+Documentation\C_ScenarioDocumentation.lua
+Documentation\C_SharedCharacterServicesDocumentation.lua
+Documentation\C_StorePublicDocumentation.lua
+Documentation\C_VignettesDocumentation.lua
+Documentation\CalendarDocumentation.lua
+Documentation\CameraDocumentation.lua
+Documentation\ChallengeModeDocumentation.lua
+Documentation\ChannelDocumentation.lua
+Documentation\ChatDocumentation.lua
+Documentation\ClassResourceDocumentation.lua
+Documentation\ClientControlAndInformationDocumentation.lua
+Documentation\CombatDocumentation.lua
+Documentation\CombatlogDocumentation.lua
+Documentation\CommentatorDocumentation.lua
+Documentation\CompanionDocumentation.lua
+Documentation\ComplaintDocumentation.lua
+Documentation\ContainerDocumentation.lua
+Documentation\CurrencyDocumentation.lua
+Documentation\CursorDocumentation.lua
+Documentation\CvarDocumentation.lua
+Documentation\DebuggingAndProfilingDocumentation.lua
+Documentation\DeprecatedDocumentation.lua
+Documentation\DuelDocumentation.lua
+Documentation\EncounterJournalDocumentation.lua
+Documentation\EquipmentManagerDocumentation.lua
+Documentation\ExperienceXpDocumentation.lua
+Documentation\FactionDocumentation.lua
+Documentation\FlyoutDocumentation.lua
+Documentation\FrameXMLDocumentation.lua
+Documentation\GlyphDocumentation.lua
+Documentation\GmSurveyDocumentation.lua
+Documentation\GmTicketDocumentation.lua
+Documentation\GuildBankDocumentation.lua
+Documentation\GuildDocumentation.lua
+Documentation\HyperlinkDocumentation.lua
+Documentation\InGameMoviePlaybackDocumentation.lua
+Documentation\InspectDocumentation.lua
+Documentation\InstanceDocumentation.lua
+Documentation\InventoryDocumentation.lua
+Documentation\ItemDocumentation.lua
+Documentation\ItemTextDocumentation.lua
+Documentation\ItemUpgradeDocumentation.lua
+Documentation\KeybindDocumentation.lua
+Documentation\KeyboardDocumentation.lua
+Documentation\KnowledgeBaseDocumentation.lua
+Documentation\LimitedPlayTimeDocumentation.lua
+Documentation\LocaleSpecificDocumentation.lua
+Documentation\LookingForGroupDocumentation.lua
+Documentation\LootDocumentation.lua
+Documentation\LuaLibraryDocumentation.lua
+Documentation\MacroDocumentation.lua
+Documentation\MailDocumentation.lua
+Documentation\MapDocumentation.lua
+Documentation\MerchantDocumentation.lua
+Documentation\ModifiedClickDocumentation.lua
+Documentation\MoneyDocumentation.lua
+Documentation\MovementDocumentation.lua
+Documentation\MultiCastActionsDocumentation.lua
+Documentation\NpcGossipDialogDocumentation.lua
+Documentation\ObjectivesTrackingDocumentation.lua
+Documentation\PartyDocumentation.lua
+Documentation\PetBattlesDocumentation.lua
+Documentation\PetDocumentation.lua
+Documentation\PetitionDocumentation.lua
+Documentation\PetStableDocumentation.lua
+Documentation\PlayerInformationDocumentation.lua
+Documentation\PvpDocumentation.lua
+Documentation\QuestDocumentation.lua
+Documentation\RaidDocumentation.lua
+Documentation\RealmDocumentation.lua
+Documentation\RecruitAFriendDocumentation.lua
+Documentation\ReforgingDocumentation.lua
+Documentation\SecureExecutionUtilityDocumentation.lua
+Documentation\SkillDocumentation.lua
+Documentation\SocialDocumentation.lua
+Documentation\SocketingDocumentation.lua
+Documentation\SoundDocumentation.lua
+Documentation\SpellDocumentation.lua
+Documentation\StanceshapeshiftDocumentation.lua
+Documentation\StatInformationDocumentation.lua
+Documentation\StopwatchDocumentation.lua
+Documentation\SummoningDocumentation.lua
+Documentation\TalentDocumentation.lua
+Documentation\TargetingDocumentation.lua
+Documentation\TaxiflightDocumentation.lua
+Documentation\ThreatDocumentation.lua
+Documentation\TrackingDocumentation.lua
+Documentation\TradeDocumentation.lua
+Documentation\TradeskillDocumentation.lua
+Documentation\TrainerDocumentation.lua
+Documentation\TransmogrificationDocumentation.lua
+Documentation\TutorialDocumentation.lua
+Documentation\UivisualDocumentation.lua
+Documentation\UncategorizedDocumentation.lua
+Documentation\UncategorizedeventsDocumentation.lua
+Documentation\UnitDocumentation.lua
+Documentation\UtilityDocumentation.lua
+Documentation\VehicleDocumentation.lua
+Documentation\VideoDocumentation.lua
+Documentation\VoiceDocumentation.lua
+Documentation\VoidStorageDocumentation.lua
+Documentation\WarGameDocumentation.lua
+Documentation\WidgetHandlersDocumentation.lua
+Documentation\ZoneInformationDocumentation.lua
+Documentation\WidgetSharedDocumentation.lua
+Documentation\AnimationAPIDocumentation.lua
+Documentation\AlphaAPIDocumentation.lua
+Documentation\AnimationGroupAPIDocumentation.lua
+Documentation\FrameAPIDocumentation.lua
+Documentation\BlobFrameAPIDocumentation.lua
+Documentation\ArchaeologyDigSiteFrameAPIDocumentation.lua
+Documentation\BrowserAPIDocumentation.lua
+Documentation\ButtonAPIDocumentation.lua
+Documentation\CheckButtonAPIDocumentation.lua
+Documentation\ColorSelectAPIDocumentation.lua
+Documentation\ControlPointAPIDocumentation.lua
+Documentation\CooldownAPIDocumentation.lua
+Documentation\ModelAPIDocumentation.lua
+Documentation\PlayerModelAPIDocumentation.lua
+Documentation\DressUpModelAPIDocumentation.lua
+Documentation\HyperlinkedFrameAPIDocumentation.lua
+Documentation\EditBoxAPIDocumentation.lua
+Documentation\FontAPIDocumentation.lua
+Documentation\FontStringAPIDocumentation.lua
+Documentation\GameTooltipAPIDocumentation.lua
+Documentation\MessageFrameAPIDocumentation.lua
+Documentation\MinimapAPIDocumentation.lua
+Documentation\ModelFFXAPIDocumentation.lua
+Documentation\MovieFrameAPIDocumentation.lua
+Documentation\PathAPIDocumentation.lua
+Documentation\QuestPOIFrameAPIDocumentation.lua
+Documentation\RotationAPIDocumentation.lua
+Documentation\ScaleAPIDocumentation.lua
+Documentation\ScenarioPOIFrameAPIDocumentation.lua
+Documentation\ScrollFrameAPIDocumentation.lua
+Documentation\ScrollingMessageFrameAPIDocumentation.lua
+Documentation\SimpleHTMLAPIDocumentation.lua
+Documentation\SliderAPIDocumentation.lua
+Documentation\StatusBarAPIDocumentation.lua
+Documentation\TabardModelAPIDocumentation.lua
+Documentation\TaxiRouteFrameAPIDocumentation.lua
+Documentation\TextureAPIDocumentation.lua
+Documentation\TranslationAPIDocumentation.lua
+Documentation\WorldFrameAPIDocumentation.lua

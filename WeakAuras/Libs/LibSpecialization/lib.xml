@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="json.lua"/>
+  <Script file="LibSpecialization.lua"/>
+</Ui>

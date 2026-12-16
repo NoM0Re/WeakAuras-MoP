@@ -1,0 +1,33 @@
+---
+name: Feature request
+about: Suggest an idea for this project
+title: ''
+labels: "\U0001F3A8 Feature Request"
+assignees: ''
+
+---
+
+**Scope check**
+This repository is maintained as a close MoP 5.4.8 port of upstream WeakAuras2. Feature requests here should focus on upstream behavior that should be ported, or MoP compatibility work needed for existing WeakAuras2 behavior.
+Maintainer policy: if a feature does not exist in upstream WeakAuras2, it is not accepted in this MoP port. Please propose new feature ideas upstream first at [WeakAuras/WeakAuras2](https://github.com/WeakAuras/WeakAuras2).
+
+Please select the reason this request fits the project:
+
+- [ ] This requests existing upstream WeakAuras2 behavior to be ported.
+- [ ] This is required for MoP 5.4.8 compatibility.
+- [ ] This fixes missing or broken behavior in the current MoP port.
+
+**Upstream reference**
+If this exists in upstream WeakAuras2, link the file, commit, issue, pull request, or release note here.
+
+**Is your feature request related to a problem? Please describe.**
+A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+
+**Describe the solution you'd like**
+A clear and concise description of what you want to happen.
+
+**Describe alternatives you've considered**
+A clear and concise description of any alternative solutions or features you've considered.
+
+**Additional context**
+Add any other context or screenshots about the feature request here.
