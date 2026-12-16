@@ -1,4 +1,4 @@
-## Interface: 33000
+## Interface: 50400
 ## Title: Lib: GetFrame
 ## Notes: Get unit frame for a unit
 ## Author: Buds

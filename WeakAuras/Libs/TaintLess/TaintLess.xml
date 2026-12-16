@@ -1,0 +1,103 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"><Script><![CDATA[
+-- TaintLess for original Mists of Pandaria (5.4.8).
+-- MoP implementation of the dropdown mitigations documented by foxlit:
+-- https://www.townlong-yak.com/addons/taintless
+
+local interface = select(4, GetBuildInfo())
+if interface ~= 50400 or not UIDropDownMenu_InitializeHelper then return end
+
+-- Share the patch versions and per-addon opt-outs with other TaintLess embeds.
+local addon = ...
+if type(addon) ~= "string" then
+  addon = select(2, issecurevariable({ owner = true }, "owner"))
+end
+local disabled = {}
+local options = addon and GetAddOnMetadata(addon, "X-TaintLess-DisableMitigations")
+for key, revision, low, high in (options or ""):gmatch("([%a_]+)=(%d+):?(%d*):?(%d*)") do
+  if (low == "" or tonumber(low) <= interface) and (high == "" or interface <= tonumber(high)) then
+    disabled[key] = tonumber(revision)
+  end
+end
+
+local function install(target, key, revision, handler)
+  if disabled[key] == revision or (tonumber(_G[key]) or 0) >= revision then return end
+  hooksecurefunc(target, function(...)
+    if _G[key] == revision then
+      handler(...)
+    end
+  end)
+  _G[key] = revision
+end
+
+-- A nil field can retain its taint until Lua rehashes the button table.
+-- Limit the legacy cleanup to unused numeric slots on the button itself.
+local function clearButtonField(button, key)
+  if issecurevariable(button, key) then return end
+  button[key] = nil
+  for index = 1, 128 do
+    if issecurevariable(button, key) then return end
+    if rawget(button, index) == nil then
+      rawset(button, index, nil)
+    end
+  end
+end
+
+-- RefreshOverread: Refresh reads checked and notCheckable past numButtons.
+install("UIDropDownMenu_InitializeHelper", "UIDD_REFRESH_OVERREAD_PATCH_VERSION", 7, function()
+  for level = 1, UIDROPDOWNMENU_MAXLEVELS do
+    local name = "DropDownList" .. level
+    local list = _G[name]
+    if list then
+      for index = (list.numButtons or 0) + 1, UIDROPDOWNMENU_MAXBUTTONS do
+        local button = _G[name .. "Button" .. index]
+        if button then
+          clearButtonField(button, "checked")
+          clearButtonField(button, "notCheckable")
+        end
+      end
+    end
+  end
+end)
+
+-- DisplayModeTaint: AddButton consults the last opened menu before the new one.
+install("UIDropDownMenu_InitializeHelper", "UIDROPDOWNMENU_OPEN_PATCH_VERSION", 5, function(frame)
+  local previous = UIDROPDOWNMENU_OPEN_MENU
+  if previous and previous ~= frame and not issecurevariable(previous, "displayMode") then
+    UIDropDownMenuDelegate_OnAttributeChanged(nil, "openmenu")
+  end
+end)
+
+-- CUFProfileActivation: both selectors refresh immediately after SetActiveRaidProfile.
+-- The 5.4.8 helper resets the level to 1 and clears the lists for a different frame.
+local function installProfileHook()
+  if not SetActiveRaidProfile or not CompactUnitFrameProfiles then return end
+  local resetFrame
+  install("SetActiveRaidProfile", "CUF_PROFILE_ACTIVATE_PATCH_VERSION", 1, function()
+    if issecurevariable("UIDROPDOWNMENU_MENU_LEVEL") and issecurevariable(DropDownList1, "numButtons") then return end
+    if not resetFrame then
+      resetFrame = CreateFrame("Frame")
+      resetFrame:Hide()
+    end
+    securecall("UIDropDownMenu_InitializeHelper", resetFrame)
+    if UIDROPDOWNMENU_OPEN_MENU then
+      UIDropDownMenuDelegate_OnAttributeChanged(nil, "openmenu")
+    end
+    if UIDROPDOWNMENU_INIT_MENU == resetFrame then
+      UIDropDownMenuDelegate_OnAttributeChanged(nil, "initmenu")
+    end
+  end)
+end
+
+if SetActiveRaidProfile then
+  installProfileHook()
+else
+  local loader = CreateFrame("Frame")
+  loader:RegisterEvent("ADDON_LOADED")
+  loader:SetScript("OnEvent", function(self, _, name)
+    if name == "Blizzard_CUFProfiles" then
+      self:UnregisterEvent("ADDON_LOADED")
+      installProfileHook()
+    end
+  end)
+end
+]]></Script></Ui>

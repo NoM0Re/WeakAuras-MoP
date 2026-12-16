@@ -1,17 +1,17 @@
 ## Interface: 50400
 ## Title: APIDocumentation
 ## Author: Blizzard Entertainment
-## Version: 5.4.8.18414
+## Version: 1.0.3
 ## IconTexture: Interface\Icons\INV_Misc_Book_09.blp
 ## X-Flavor: 5.4.8
-## Notes: Functions, events, widgets and console variables for World of Warcraft 5.4.8 (build 18414).
-## Notes-deDE: Funktionen, Ereignisse, Widgets und Konsolenvariablen für World of Warcraft 5.4.8 (Build 18414).
-## Notes-frFR: Fonctions, événements, widgets et variables de console de World of Warcraft 5.4.8 (build 18414).
-## Notes-esES: Funciones, eventos, widgets y variables de consola de World of Warcraft 5.4.8 (compilación 18414).
-## Notes-esMX: Funciones, eventos, widgets y variables de consola de World of Warcraft 5.4.8 (compilación 18414).
-## Notes-ruRU: Функции, события, виджеты и консольные переменные World of Warcraft 5.4.8 (сборка 18414).
-## Notes-zhTW: World of Warcraft 5.4.8（版本 18414）的函式、事件、介面元件與主控台變數。
-## Notes-zhCN: World of Warcraft 5.4.8（版本 18414）的函数、事件、界面控件和控制台变量。
+## Notes: A comprehensive documentation of the Blizzard API, including constants, functions, and events.
+## Notes-deDE: Eine umfassende Dokumentation der Blizzard-API, einschließlich Konstanten, Funktionen und Ereignissen.
+## Notes-frFR: Une documentation complète de l'API Blizzard, y compris les constantes, les fonctions et les événements.
+## Notes-esES: Una documentación completa de la API de Blizzard, incluidos constantes, funciones y eventos.
+## Notes-esMX: Una documentación completa de la API de Blizzard, incluidos constantes, funciones y eventos.
+## Notes-ruRU: Полная документация API Blizzard, включая константы, функции и события.
+## Notes-zhTW: 一個全面的暴雪 API 文檔，包括常量、函數和事件。
+## Notes-zhCN: 一份全面的暴雪 API 文档，包括常量、函数和事件。
 ## X-Category: Documentation
 ## X-Part-Of: WeakAuras
 ## X-Website: https://github.com/NoM0Re/WeakAuras-MoP

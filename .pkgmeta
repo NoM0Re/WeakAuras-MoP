@@ -23,6 +23,8 @@ ignore:
   - CODE_OF_CONDUCT.md
   - CONTRIBUTING.md
   - README.md
+  - WeakAurasStopMotion/TextureSources
+  - WeakAurasStopMotion/Textures/src
   - cspell.json
   - prompt.txt
   - stylua.toml

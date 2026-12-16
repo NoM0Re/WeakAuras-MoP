@@ -24,7 +24,13 @@ Pools.lua
 
 # External code + initialization
 embeds.xml
+
+# TaintLess
+Libs\TaintLess\TaintLess.xml
+
+# Client flavor specific libs
 Libs\LibSpecialization\lib.xml
+
 Init.lua
 Templates.lua
 locales.xml
@@ -64,10 +70,10 @@ DebugLog.lua
 # Region support
 RegionTypes\SmoothStatusBarMixin.lua
 RegionTypes\RegionPrototype.lua
+RegionTypes\Empty.lua
 BaseRegions\TextureCoords.lua
 BaseRegions\CircularProgressTexture.lua
 BaseRegions\LinearProgressTexture.lua
-RegionTypes\Empty.lua
 RegionTypes\ProgressTexture.lua
 BaseRegions\Texture.lua
 RegionTypes\Texture.lua
@@ -77,7 +83,7 @@ RegionTypes\Text.lua
 RegionTypes\Group.lua
 RegionTypes\DynamicGroup.lua
 BaseRegions\StopMotion.lua
-RegionTypes\stopmotion.lua
+RegionTypes\StopMotion.lua
 RegionTypes\Model.lua
 
 # Sub-region support
