@@ -74,6 +74,8 @@
     "GetActiveTalentGroup",
     "GetAuctionItemClasses",
     "GetCurrentResolution",
+    "GetFlyoutInfo",
+    "GetFlyoutSlotInfo",
     "GetGlyphInfo",
     "GetHitModifier",
     "GetMeleeHaste",

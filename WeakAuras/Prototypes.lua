@@ -874,12 +874,21 @@ do
   -- the slot keeps the base ID while its link follows the active override.
   local function ScanSpellBook(bookType, offset, numSlots, spells)
     for slot = offset + 1, offset + numSlots do
-      local kind, baseSpell = GetSpellBookItemInfo(slot, bookType)
-      if kind == "SPELL" and baseSpell and baseSpell > 0 then
+      local kind, id = GetSpellBookItemInfo(slot, bookType)
+      if kind == "SPELL" and id and id > 0 then
         local link = GetSpellLink(slot, bookType)
         local override = link and tonumber(link:match("|Hspell:(%d+)"))
-        if override and override ~= baseSpell and override ~= 0 then
-          spells[override] = baseSpell
+        if override and override ~= id and override ~= 0 then
+          spells[override] = id
+        end
+      elseif kind == "FLYOUT" then
+        -- Flyout spells (e.g. hunter traps) have slots outside the tab's range.
+        local _, _, numFlyoutSlots = GetFlyoutInfo(id)
+        for index = 1, numFlyoutSlots or 0 do
+          local spellId, override, known = GetFlyoutSlotInfo(id, index)
+          if known and spellId and spellId > 0 and override and override > 0 and override ~= spellId then
+            spells[override] = spellId
+          end
         end
       end
     end
