@@ -158,7 +158,7 @@ local function filterFunc(_, event, msg, player, l, cs, t, flag, channelId, ...)
       characterName = characterName:gsub("|c[Ff][Ff]......", ""):gsub("|r", "");
       displayName = displayName:gsub("|c[Ff][Ff]......", ""):gsub("|r", "");
       newMsg = newMsg..remaining:sub(1, start-1);
-      newMsg = newMsg.."|Hgarrmission:weakauras|h|cFF8800FF["..characterName.." |r|cFF8800FF- "..displayName.."]|h|r";
+      newMsg = newMsg.."|HBNplayer::weakauras|h|cFF8800FF["..characterName.." |r|cFF8800FF- "..displayName.."]|h|r";
       remaining = remaining:sub(finish + 1);
       anyLinkFound = true
     else
@@ -219,8 +219,8 @@ local tooltipLoading;
 local receivedData;
 
 hooksecurefunc("SetItemRef", function(link, text)
-  if(link == "garrmission:weakauras") then
-    local _, _, characterName, displayName = text:find("|Hgarrmission:weakauras|h|cFF8800FF%[([^%s]+) |r|cFF8800FF%- (.*)%]|h");
+  if(link == "BNplayer::weakauras") then
+    local _, _, characterName, displayName = text:find("|HBNplayer::weakauras|h|cFF8800FF%[([^%s]+) |r|cFF8800FF%- (.*)%]|h");
     if(characterName and displayName) then
       characterName = characterName:gsub("|c[Ff][Ff]......", ""):gsub("|r", "");
       displayName = displayName:gsub("|c[Ff][Ff]......", ""):gsub("|r", "");
@@ -565,10 +565,18 @@ function WeakAuras.Import(inData, target, callbackFunc, linkedAuras)
   return ImportNow(data, children, target, linkedAuras, nil, callbackFunc)
 end
 
+local function WhisperName(characterName)
+  local name, realm = strsplit("-", characterName, 2)
+  if realm and realm == select(2, UnitFullName("player")) then
+    return name
+  end
+  return characterName
+end
+
 local safeSenders = {}
 function RequestDisplay(characterName, displayName)
+  characterName = WhisperName(characterName)
   safeSenders[characterName] = true
-  safeSenders[Ambiguate(characterName, "none")] = true
 
   local version = nil
   local transmit = {
@@ -600,6 +608,7 @@ function TransmitDisplay(id, characterName, version)
 end
 
 local function HandleProgressComm(prefix, message, distribution, sender)
+  sender = WhisperName(sender)
   if tooltipLoading and ItemRefTooltip:IsVisible() and safeSenders[sender] then
     receivedData = true;
     local done, total, displayName = strsplit(" ", message, 3)
@@ -627,6 +636,7 @@ local function HandleProgressComm(prefix, message, distribution, sender)
 end
 
 local function HandleComm(prefix, message, distribution, sender)
+  sender = WhisperName(sender)
   local linkValidityDuration = 60 * 5
   local safeSender = safeSenders[sender]
   local validLink = false
