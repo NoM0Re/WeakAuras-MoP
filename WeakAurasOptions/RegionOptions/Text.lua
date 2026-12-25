@@ -509,6 +509,7 @@ local function modifyThumbnail(parent, borderframe, data, fullModify, size)
 
   local fontPath = SharedMedia:Fetch("font", data.font) or data.font;
   fontObject:SetFont(fontPath, data.fontSize, data.outline and "OUTLINE" or "");
+  text:SetTextHeight(1)
   text:SetTextHeight(data.fontSize);
   text:SetText(data.displayText);
   text:SetTextColor(data.color[1], data.color[2], data.color[3], data.color[4]);
