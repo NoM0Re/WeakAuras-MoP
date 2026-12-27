@@ -5,9 +5,20 @@ local AddonName = ...
 local Private = select(2, ...)
 
 local L = WeakAuras.L
-local MSQ = LibStub("Masque", true);
-if MSQ then
+local MSQ, masqueAPI = LibStub("Masque", true);
+local supportsAuraType = MSQ and type(MSQ.AddType) == "function"
+local supportsButtonReSkin = MSQ and (masqueAPI or 0) >= 90002
+if supportsAuraType then
   MSQ:AddType("WA_Aura", {"Icon", "Cooldown"})
+end
+
+local function AddMasqueButton(region)
+  local layers = {Icon = region.icon, Cooldown = region.cooldown}
+  if supportsAuraType then
+    region.MSQGroup:AddButton(region.button, layers, "WA_Aura", true)
+  else
+    region.MSQGroup:AddButton(region.button, layers)
+  end
 end
 
 -- WoW API
@@ -352,9 +363,17 @@ local function modify(parent, region, data)
     local masqueId = data.id:lower():gsub(" ", "_");
     if region.masqueId ~= masqueId then
       region.masqueId = masqueId
-      region.MSQGroup = MSQ:Group("WeakAuras", region.masqueId, data.uid);
-      region.MSQGroup:SetName(data.id)
-      region.MSQGroup:AddButton(button, {Icon = icon, Cooldown = cooldown}, "WA_Aura", true);
+      if supportsAuraType then
+        region.MSQGroup = MSQ:Group("WeakAuras", region.masqueId, data.uid);
+        region.MSQGroup:SetName(data.id)
+      else
+        local group = MSQ:Group("WeakAuras", region.masqueId)
+        if group.db.Disabled and region.MSQGroup and not region.MSQGroup.db.Disabled then
+          region.MSQGroup:RemoveButton(button)
+        end
+        region.MSQGroup = group
+      end
+      AddMasqueButton(region)
       button.data = data
     end
   end
@@ -392,7 +411,16 @@ local function modify(parent, region, data)
     end
 
     if region.MSQGroup then
+      if supportsButtonReSkin then
         region.MSQGroup:ReSkin(button)
+      elseif not region.MSQGroup.db.Disabled then
+        if supportsAuraType then
+          region.MSQGroup:RemoveButton(button)
+        else
+          region.MSQGroup:RemoveButton(button, true)
+        end
+        AddMasqueButton(region)
+      end
     end
 
     local ulx, uly, llx, lly, urx, ury, lrx, lry
