@@ -93,6 +93,7 @@ local basekeys={
 	arg={["*"]=true},
 	width=optstringnumber,
 	relWidth=optnumber,
+	indent=optnumber, -- Reluctantly added for compatibility with Zygor's Extra Features tab
 }
 
 local typedkeys={
